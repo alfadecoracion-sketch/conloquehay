@@ -189,6 +189,9 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
   <form class="row" id="fBas" style="margin-top:10px"><input type="text" id="iBas" placeholder="Otro básico, p. ej. pimentón" style="flex:1"><button>Añadir</button></form>
  </div>
  <button class="pri" data-go="cocinar" style="width:100%">Listo, vamos a cocinar</button>
+ <div class="card" style="margin-top:16px"><h2>Invita a tu familia y amigos</h2><p class="hint">Les llega el enlace de la app y el código para crear su cuenta.</p>
+  <div class="row"><a id="invWa" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:700;text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2z"/></svg>Enviar por WhatsApp</a><button id="invMas" hidden>Otras apps</button><button id="invCopiar">Copiar mensaje</button></div>
+  <p class="status" id="stInv"></p></div>
  <div class="card" style="margin-top:16px"><h2>Tu cuenta</h2><p class="hint" id="cuentaInfo"></p><button id="salir">Cerrar sesión</button></div>
 </section>
 
@@ -528,6 +531,16 @@ $('#fAuth').onsubmit=async e=>{
   finally{btn.disabled=false}
 };
 $('#salir').onclick=()=>sb.auth.signOut();
+let invCodigo=null;
+const appUrl=()=>location.origin+location.pathname;
+async function invTexto(){
+  if(!invCodigo){const {data,error}=await sb.rpc('get_invite_code');if(error||!data)throw new Error('sin_codigo');invCodigo=data}
+  return `¡Hola! Estoy probando «Con lo que hay», una app que te propone recetas completas con lo que tienes en casa y los utensilios de tu cocina. Haces fotos a la nevera y te dice qué cocinar, paso a paso.\n\n1. Entra aquí: ${appUrl()}\n2. Pulsa «Crear cuenta» y pon el código de invitación: ${invCodigo}\n3. Para tenerla como app: en Android, menú ⋮ → «Añadir a pantalla de inicio»; en iPhone, Compartir → «Añadir a pantalla de inicio».\n\n¡Cuéntame qué te parece!`;
+}
+const invError=()=>{$('#stInv').className='status err';$('#stInv').textContent='No hay códigos de invitación disponibles ahora mismo.'};
+$('#invWa').onclick=async e=>{e.preventDefault();const w=window.open('about:blank','_blank');try{const t=await invTexto();const u='https://wa.me/?text='+encodeURIComponent(t);if(w)w.location.href=u;else location.href=u}catch{if(w)w.close();invError()}};
+if(navigator.share){$('#invMas').hidden=false;$('#invMas').onclick=async()=>{try{await navigator.share({title:'Con lo que hay',text:await invTexto()})}catch(err){if(err&&err.message==='sin_codigo')invError()}}}
+$('#invCopiar').onclick=async()=>{let t;try{t=await invTexto()}catch{invError();return}try{await navigator.clipboard.writeText(t);toast('Mensaje copiado')}catch{$('#stInv').className='status';$('#stInv').style.whiteSpace='pre-line';$('#stInv').textContent=t}};
 $('#verPass').onclick=()=>{const i=$('#aPass'),v=i.type==='password';i.type=v?'text':'password';const b=$('#verPass');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Ocultar contraseña':'Mostrar contraseña');b.querySelector('.tachado').style.display=v?'':'none';i.focus()};
 
 async function cargar(user){
