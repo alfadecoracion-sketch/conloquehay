@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Con lo que hay</title>
+<meta name="theme-color" content="#1d3f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Con lo que hay">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fresco, claro y mediterráneo (estilo B · Azulejo).
+   IDEA: una cocina de azulejos: ordenada, luminosa y fácil de leer.
+   PICTURE: la propia herramienta: fotos → lista → recetas.
+   COLOUR and TYPE: azul azulejo dominante, blanco, amarillo azafrán de acento; Outfit.
+   LAYOUT: una columna de app móvil con pestañas abajo; hasta 760px de ancho. */
+:root{color-scheme:light;--bg:#f4f7fc;--card:#ffffff;--ink:#0f1f45;--mute:#4a5a80;--line:#dfe6f3;--tom:#1d3f8f;--tomS:#dfe7f7;--oli:#1d3f8f;--oliS:#e6ecf8;--saf:#f2b705;--navy:#0f1f45}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Outfit,system-ui,sans-serif;font-weight:700;line-height:1.1;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:8px 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--saf);outline-offset:2px}
+button.pri{background:var(--tom);border-color:var(--tom);color:#fff}button.oli{background:var(--saf);border-color:var(--saf);color:var(--navy)}
+button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 12px;background:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--tom);color:#fff;padding:0 0 24px}.top .tiles{display:block;width:100%;height:40px}.top .in{padding:18px max(5vw,16px) 0}
+.top .in{max-width:760px;margin:auto;display:flex;align-items:center;gap:16px}
+.top h1{font-size:clamp(30px,7.5vw,42px);font-weight:800;line-height:1.05}.top p{margin:4px 0 0;opacity:.88;font-size:15px;font-weight:500}
+.top .in>svg{flex:none;width:60px;height:60px}
+main{max-width:760px;margin:auto;padding:20px max(4vw,14px)}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border-radius:8px;padding:18px;margin-bottom:16px;box-shadow:0 1px 0 #d7dff0}
+.card h2{font-size:24px;margin-bottom:6px}.card h3{font-size:19px;margin:14px 0 6px}
+.hint{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+label.f{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #c3cee6;background:#fff;font-weight:600;font-size:15px}
+.chip.on{background:var(--oliS);border-color:var(--oli);color:var(--oli)}
+.chip .x{border:0;background:none;min-height:28px;padding:0 4px;color:var(--mute);font-size:18px;line-height:1}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px solid var(--tom);border-radius:8px;padding:20px 12px;text-align:center;cursor:pointer;background:#fff;color:var(--tom)}
+.drop b{font-size:17px}.drop span{font-size:14px;color:var(--mute)}.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.fotos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.drop.cam{background:var(--saf);border-color:var(--saf);color:var(--navy)}.drop.cam span{color:#3d3200}
+.th{position:relative;flex:none;padding:6px 6px 0 0}.th button{position:absolute;top:0;right:0;min-height:26px;width:26px;padding:0;border-radius:50%;background:var(--ink);color:var(--bg);border:0;font-size:15px;line-height:1}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 0}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:none}
+.status{font-size:15px;color:var(--mute);min-height:1.4em;margin:8px 0}
+.status.err{color:var(--tom)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px}
+.seg button{border:0;text-align:left;font-weight:600;line-height:1.3;padding:10px 12px}.seg button small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.seg button.on{background:var(--tom);color:#fff}.seg button.on small{color:#dfe7f7}
+.steps{display:flex;gap:8px;margin-bottom:14px}.steps span{flex:1;height:6px;border-radius:3px;background:var(--line)}.steps span.on{background:var(--saf)}
+</style>
+
+<header class="top"><svg class="tiles" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#ffffff" fill-opacity="0.08"/><path d="M20 4l16 16-16 16L4 20z" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5"/><circle cx="20" cy="20" r="4.5" fill="#f2b705"/><circle cx="0" cy="0" r="5.5" fill="#ffffff" fill-opacity="0.35"/><circle cx="40" cy="0" r="5.5" fill="#ffffff" fill-opacity="0.35"/><circle cx="0" cy="40" r="5.5" fill="#ffffff" fill-opacity="0.35"/><circle cx="40" cy="40" r="5.5" fill="#ffffff" fill-opacity="0.35"/></pattern></defs><rect width="100%" height="40" fill="url(#tile)"/></svg><div class="in">
+<svg viewBox="0 0 72 72" aria-hidden="true"><ellipse cx="36" cy="58" rx="28" ry="6" fill="#00000030"/><path d="M8 34h56c0 14-12 24-28 24S8 48 8 34z" fill="#fff"/><path d="M8 34h56" stroke="#f2d9cf" stroke-width="4"/><circle cx="26" cy="27" r="9" fill="#e8a317"/><circle cx="44" cy="26" r="10" fill="#fbe3dd"/><path d="M33 20c2-8 8-10 12-9-2 4-6 8-12 9z" fill="#a9bb72"/><path d="M48 14c4-2 8 0 10 3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+<div><h1>Con lo que hay</h1><p id="saludo">Recetas completas con tu despensa y tu cocina</p></div>
+</div></header>
+
+<main>
+<p class="status" id="carga">Abriendo tu cocina…</p>
+<!-- ============ ACCESO ============ -->
+<section class="view" id="v-auth">
+ <div class="card">
+  <div class="seg" id="authSeg" style="margin-bottom:16px"><button data-a="in" class="on">Entrar</button><button data-a="up">Crear cuenta</button></div>
+  <form id="fAuth">
+   <div id="soloUp" hidden>
+    <label class="f" for="aNom">Tu nombre</label><input type="text" id="aNom" autocomplete="given-name" style="margin-bottom:12px">
+    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó" style="margin-bottom:12px">
+   </div>
+   <label class="f" for="aMail">Correo electrónico</label><input type="email" id="aMail" autocomplete="email" required style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);margin-bottom:12px">
+   <label class="f" for="aPass">Contraseña</label><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+   <p class="hint" id="passHint" hidden>Mínimo 8 caracteres.</p>
+   <button class="pri" id="bAuth" style="width:100%;margin-top:16px">Entrar</button>
+  </form>
+  <p class="status" id="stAuth"></p>
+ </div>
+ <p class="hint" style="text-align:center">App de prueba privada. Tus datos solo los ves tú.</p>
+</section>
+
+<!-- ============ COCINAR ============ -->
+<section class="view" id="v-cocinar">
+ <div class="card" id="sinPerfil" hidden><h2>Primero, tu cocina</h2><p class="hint">Antes de proponer recetas necesito saber con qué cocinas. Te llevará un par de minutos y solo se hace una vez.</p><button class="pri" data-go="cocina">Crear mi perfil</button></div>
+ <div class="card">
+  <h2>¿Qué tienes hoy?</h2>
+  <p class="hint">Haz fotos a la nevera, la despensa o la encimera. Reconozco los alimentos y te los apunto; luego puedes corregir la lista.</p>
+  <div class="fotos"><label class="drop cam"><input type="file" id="cAl" accept="image/*" capture="environment"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Hacer foto</b><span>Abre la cámara</span></label><label class="drop"><input type="file" id="fAl" accept="image/*" multiple><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg><b>Galería</b><span>Elegir varias</span></label></div><p class="hint" style="margin:8px 0 0">Puedes hacer varias fotos seguidas: se van sumando. Una por balda va mejor.</p>
+  <div class="thumbs" id="tAl"></div>
+  <div class="row"><button class="pri" id="bAl" disabled>Reconocer alimentos</button><button id="sAl" hidden>Parar</button></div>
+  <p class="status" id="stAl"></p>
+  <h3>Tu lista de ingredientes</h3>
+  <div class="chips" id="ingr"></div>
+  <form class="row" id="fIng" style="margin-top:10px"><input type="text" id="iIng" placeholder="Añadir a mano, p. ej. 6 huevos" style="flex:1"><button>Añadir</button></form>
+  <div class="row" style="margin-top:8px"><button id="vaciar">Vaciar lista</button></div>
+ </div>
+ <div class="card">
+  <h2>¿Cómo quieres las recetas?</h2>
+  <div class="seg" id="modo" style="margin:10px 0 14px">
+   <button data-m="A" class="on">Opción A<small>Solo con lo que tengo</small></button>
+   <button data-m="B">Opción B<small>Puede faltar algo, y lo compro</small></button>
+  </div>
+  <div class="grid2">
+   <div><label class="f" for="tipo">Tipo de plato</label><select id="tipo"><option>Cualquiera</option><option>Desayuno</option><option>Comida</option><option>Cena</option><option>Entrante o picoteo</option><option>Postre</option></select></div>
+   <div><label class="f" for="tiempo">Tiempo máximo</label><select id="tiempo"><option value="0">Sin límite</option><option value="20">20 min</option><option value="40">40 min</option><option value="60">1 hora</option></select></div>
+   <div><label class="f" for="dific">Dificultad</label><select id="dific"><option>Cualquiera</option><option>Fácil</option><option>Media</option><option>Difícil</option></select></div>
+  </div>
+  <div style="margin-top:12px"><label class="f" for="extra">Algo más (opcional)</label><input type="text" id="extra" placeholder="p. ej. algo ligero, que guste a niños, usar el pollo primero"></div>
+  <div class="row" style="margin-top:14px"><button class="pri" id="bRec">Proponer recetas</button><button id="sRec" hidden>Parar</button></div>
+  <p class="status" id="stRec"></p>
+ </div>
+ <div id="props"></div>
+</section>
+
+<style>
+.prop{background:var(--card);border-radius:8px;margin-bottom:14px;box-shadow:0 1px 0 #d7dff0;display:grid;grid-template-columns:84px minmax(0,1fr);overflow:hidden}
+.prop .tb{background:var(--saf);color:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 4px;text-align:center}.prop .tb b{font-size:32px;font-weight:800;line-height:1}.prop .tb span{font-size:13px;font-weight:600}
+.prop.b .tb{background:var(--tomS)}
+.prop .pb{padding:14px 16px}
+.prop h3{font-size:20px;margin:0 0 6px}
+.dif{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:var(--oliS);color:var(--tom)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin:8px 0;white-space:nowrap}
+.falta{background:#fff4cf;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.sheet{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:20;display:none}
+.sheet.on{display:block}
+.sheet .bar{position:sticky;top:0;background:var(--tom);color:#fff;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px)}
+.sheet .bar button{background:#ffffff22;border-color:#ffffff55;color:#fff}.sheet .bar #guardar{background:var(--saf);border-color:var(--saf);color:var(--navy)}
+.sheet .body{max-width:760px;margin:auto;padding:20px max(4vw,14px) 40px}
+.sheet h2{font-size:clamp(28px,7vw,38px);margin-bottom:6px}
+.ing{list-style:none;padding:0;margin:0}.ing li{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.ing .q{flex:none;width:7.5em;font-weight:700;color:var(--oli)}.ing li.fx .q{color:#8a5f00}
+.pasos{list-style:none;padding:0;margin:0;counter-reset:p}
+.pasos li{counter-increment:p;display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.pasos li::before{content:counter(p);display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--saf);color:var(--navy);font-weight:800;font-size:17px}
+.pasos li.ok{opacity:.45}.pasos li.ok p{text-decoration:line-through}
+.pasos p{margin:0}.pasos small{color:var(--mute);white-space:nowrap}
+details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;font-size:20px}details.ut summary::-webkit-details-marker{display:none}details.ut summary::after{content:'';width:9px;height:9px;border-right:2.5px solid var(--tom);border-bottom:2.5px solid var(--tom);transform:rotate(45deg);margin-left:4px;transition:transform .2s}details.ut[open] summary::after{transform:rotate(-135deg) translate(-2px,-2px)}details.ut summary small{font-weight:500;font-size:14px;color:var(--mute)}
+.tm{display:flex;gap:8px;align-items:center;margin-top:8px}.timer{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;border:2px solid var(--tom);background:#fff;color:var(--tom);font-variant-numeric:tabular-nums;font-size:16px}.timer svg{width:20px;height:20px}.timer.run{background:var(--tom);color:#fff}.timer.done{background:var(--saf);border-color:var(--saf);color:var(--navy);animation:pulse 1s ease-in-out 3}.treset{min-height:44px;min-width:44px;padding:0;border:1px solid #c3cee6;background:#fff;color:var(--mute);font-size:20px}@keyframes pulse{50%{transform:scale(1.06)}}
+.fin{background:#fff;border-radius:8px;box-shadow:0 1px 0 #d7dff0;padding:16px;margin-top:24px}.fin h3{font-size:20px;margin:0 0 4px}.frow{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}.frow:last-of-type{border-bottom:0}.frow small{display:block;color:var(--mute);font-size:13px}.fopts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.seg2{display:inline-flex;border:1px solid #c3cee6;border-radius:999px;padding:3px;gap:3px;background:#fff}.seg2 button{min-height:38px;border:0;padding:4px 14px;font-size:14px;background:none}.seg2 button.on{background:var(--tom);color:#fff}label.fc{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer}label.fc input{width:22px;height:22px;accent-color:var(--tom)}
+</style>
+
+<!-- ============ MI COCINA ============ -->
+<section class="view" id="v-cocina">
+ <div class="steps" id="pasosPerfil"><span></span><span></span><span></span></div>
+ <div class="card">
+  <h2>Tus datos</h2>
+  <p class="hint">Se guardan en tu cuenta y solo los ves tú.</p>
+  <div class="grid2">
+   <div><label class="f" for="pNom">Nombre</label><input type="text" id="pNom" autocomplete="given-name"></div>
+   <div><label class="f" for="pCom">Comensales habituales</label><input type="number" id="pCom" min="1" max="20" value="2"></div>
+   <div><label class="f" for="pNiv">Nivel en la cocina</label><select id="pNiv"><option value="principiante">Principiante</option><option value="medio" selected>Me defiendo</option><option value="avanzado">Avanzado</option></select></div>
+   <div><label class="f" for="pRes">Alergias, dieta o lo que no comes</label><input type="text" id="pRes" placeholder="p. ej. sin gluten, nada de picante"></div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="oli" id="gPerfil">Guardar datos</button><span class="status" id="stPerfil" style="margin:0"></span></div>
+ </div>
+
+ <div class="card">
+  <h2>Tus electrodomésticos y utensilios</h2>
+  <p class="hint">Fotografía lo que tienes: fuegos, horno, microondas, robot, sartenes, ollas… Lo reconozco y lo guardo. Solo te propondré recetas que puedas hacer con esto.</p>
+  <div class="fotos"><label class="drop cam"><input type="file" id="cEq" accept="image/*" capture="environment"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Hacer foto</b><span>Abre la cámara</span></label><label class="drop"><input type="file" id="fEq" accept="image/*" multiple><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg><b>Galería</b><span>Elegir varias</span></label></div><p class="hint" style="margin:8px 0 0">Haz varias fotos seguidas: se van sumando. Abre armarios y cajones.</p>
+  <div class="thumbs" id="tEq"></div>
+  <div class="row"><button class="pri" id="bEq" disabled>Reconocer utensilios</button><button id="sEq" hidden>Parar</button></div>
+  <p class="status" id="stEq"></p>
+  <div id="detEq"></div>
+  <h3>Lo que tienes (<span id="nEq">0</span>)</h3>
+  <div class="chips" id="equipos"></div>
+  <p class="hint" id="eqVacio">Todavía no hay nada. Usa las fotos o toca los habituales de abajo.</p>
+  <h3>Añadir a mano</h3>
+  <p class="hint">Toca para añadir o quitar. ¿Te has comprado algo nuevo? Escríbelo abajo.</p>
+  <div class="chips" id="comunes"></div>
+  <form class="row" id="fEqM" style="margin-top:10px"><input type="text" id="iEq" placeholder="p. ej. Freidora de aire Cosori 5,5 L" style="flex:1"><button>Añadir</button></form>
+ </div>
+
+ <div class="card">
+  <h2>Básicos que siempre tienes</h2>
+  <p class="hint">Cuento con ellos aunque no salgan en las fotos. Toca para quitar o poner.</p>
+  <div class="chips" id="basicos"></div>
+  <form class="row" id="fBas" style="margin-top:10px"><input type="text" id="iBas" placeholder="Otro básico, p. ej. pimentón" style="flex:1"><button>Añadir</button></form>
+ </div>
+ <button class="pri" data-go="cocinar" style="width:100%">Listo, vamos a cocinar</button>
+ <div class="card" style="margin-top:16px"><h2>Tu cuenta</h2><p class="hint" id="cuentaInfo"></p><button id="salir">Cerrar sesión</button></div>
+</section>
+
+<!-- ============ COMPRA ============ -->
+<style>
+.lista{list-style:none;padding:0;margin:0}
+.lista li{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.lista input{width:24px;height:24px;flex:none;accent-color:var(--oli)}
+.lista .t{flex:1}.lista .t small{display:block;color:var(--mute);font-size:13px}
+.lista li.ok .t span{text-decoration:line-through;color:var(--mute)}
+.lista .del{border:0;background:none;color:var(--mute);font-size:20px;padding:0 8px}
+</style>
+<section class="view" id="v-compra">
+ <div class="card">
+  <h2>Lista de la compra</h2>
+  <p class="hint">Aquí llega lo que falta de las recetas de la opción B. Marca lo que vayas cogiendo.</p>
+  <form class="row" id="fCom"><input type="text" id="iCom" placeholder="Añadir, p. ej. 1 limón" style="flex:1"><button>Añadir</button></form>
+  <ul class="lista" id="lCom" style="margin-top:10px"></ul>
+  <p class="hint" id="comVacia">La lista está vacía.</p>
+  <div class="row" style="margin-top:12px"><button id="copiar">Copiar lista</button><button id="limpiar">Quitar lo comprado</button><button id="aDesp">Pasar lo comprado a mis ingredientes</button></div>
+  <p class="status" id="stCom"></p>
+ </div>
+</section>
+
+<!-- ============ RECETARIO ============ -->
+<section class="view" id="v-recetario">
+ <div class="card"><h2>Tu recetario</h2><p class="hint">Las recetas que guardes quedan aquí para volver a hacerlas.</p><div id="lRec"></div></div>
+</section>
+</main>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--navy);border-top:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav.tabs button{border:0;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:#c3cee6;padding:4px;min-height:52px}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button.on{color:var(--saf)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+</style>
+<nav class="tabs" aria-label="Secciones" id="nav" hidden>
+ <button data-go="cocinar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg>Cocinar</button>
+ <button data-go="cocina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M8 6h1M8 13v4"/></svg>Mi cocina</button>
+ <button data-go="compra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h11L21 8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>Compra</button>
+ <button data-go="recetario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Recetario</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTit">
+ <div class="bar"><button id="cerrar">← Volver</button><span style="flex:1"></span><button id="guardar">Guardar</button></div>
+ <div class="body" id="shBody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COMUNES=['Fuegos de gas','Vitrocerámica','Placa de inducción','Horno','Microondas','Freidora de aire','Robot de cocina','Batidora de mano','Batidora de vaso','Olla exprés','Olla','Cazo','Sartén','Wok','Plancha','Cacerola','Bandeja de horno','Molde de horno','Tostadora','Sandwichera','Vaporera','Picadora','Varillas','Rallador','Báscula de cocina','Mortero'];
+const BASICOS=['Sal','Aceite de oliva','Pimienta','Agua','Azúcar','Harina','Vinagre','Ajo'];
+const S={cocina:{perfil:{nombre:'',comensales:2,nivel:'medio',restricciones:''},equipos:[],basicos:BASICOS.slice(),basicosOff:[]},despensa:{ingredientes:[]},compra:{items:[]},recetario:{recetas:[]}};
+const SB_URL='https://brfimhrabwvfiyekuias.supabase.co',SB_KEY='sb_publishable_oRp7penCwAMdX0aPCiNRaw_HPY61Zrj';
+const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const lim={images:{maxCount:6}};
+let uid=null,modo='A',props=[],detalle=null,cacheDet={};
+const queue={};
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+function save(k){
+  const body=JSON.parse(JSON.stringify(S[k]));
+  queue[k]=(queue[k]||Promise.resolve()).then(async()=>{
+    if(!uid)return;
+    const {error}=await sb.from('user_data').upsert({user_id:uid,key:k,data:body,updated_at:new Date().toISOString()});
+    if(error)throw error;
+  }).catch(()=>toast('No se pudo guardar. Revisa tu conexión.'));
+}
+const norm=s=>String(s).trim().toLowerCase();
+function addUnique(arr,obj,key='nombre'){if(!arr.some(x=>norm(x[key])===norm(obj[key])))arr.push(obj)}
+
+/* ---------- navegación ---------- */
+function go(v){
+  if(!uid)v='auth';
+  $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
+  $$('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
+  if(v!=='auth'&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+  window.scrollTo(0,0);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!uid)return;if(['cocinar','cocina','compra','recetario'].includes(h))go(h)});
+
+/* ---------- render ---------- */
+function perfilCompleto(){return S.cocina.equipos.length>0}
+function render(){
+  const p=S.cocina.perfil;
+  $('#saludo').textContent=p.nombre?`Hola, ${p.nombre}. ¿Qué cocinamos hoy?`:'Recetas completas con tu despensa y tu cocina';
+  $('#pNom').value=p.nombre;$('#pCom').value=p.comensales;$('#pNiv').value=p.nivel;$('#pRes').value=p.restricciones;
+  const st=$$('#pasosPerfil span');st[0].classList.toggle('on',!!p.nombre);st[1].classList.toggle('on',S.cocina.equipos.length>0);st[2].classList.toggle('on',S.cocina.equipos.length>=4);
+  $('#sinPerfil').hidden=perfilCompleto();
+  const eq=S.cocina.equipos;$('#nEq').textContent=eq.length;$('#eqVacio').hidden=eq.length>0;
+  $('#equipos').innerHTML=eq.map((x,i)=>`<span class="chip on">${esc(x.nombre)}<button class="x" data-deq="${i}" aria-label="Quitar ${esc(x.nombre)}">×</button></span>`).join('');
+  $('#comunes').innerHTML=COMUNES.map(c=>{const on=eq.some(x=>norm(x.nombre)===norm(c));return `<button type="button" class="chip${on?' on':''}" data-com="${esc(c)}" aria-pressed="${on}">${on?'✓ ':'+ '}${esc(c)}</button>`}).join('');
+  const off=S.cocina.basicosOff;
+  $('#basicos').innerHTML=S.cocina.basicos.map(b=>{const on=!off.includes(b);return `<button type="button" class="chip${on?' on':''}" data-bas="${esc(b)}" aria-pressed="${on}">${on?'✓ ':''}${esc(b)}</button>`}).join('');
+  const ing=S.despensa.ingredientes;
+  $('#ingr').innerHTML=ing.length?ing.map((x,i)=>`<span class="chip">${esc(x.nombre)}${x.cantidad?` <small style="color:var(--mute);font-weight:400">${esc(x.cantidad)}</small>`:''}<button class="x" data-ding="${i}" aria-label="Quitar ${esc(x.nombre)}">×</button></span>`).join(''):'<span class="hint">Aún no hay ingredientes. Haz fotos o añádelos a mano.</span>';
+  renderCompra();renderRecetario();
+}
+function renderCompra(){
+  const it=S.compra.items;$('#comVacia').hidden=it.length>0;
+  $('#lCom').innerHTML=it.map((x,i)=>`<li class="${x.hecho?'ok':''}"><input type="checkbox" data-ck="${i}" ${x.hecho?'checked':''} aria-label="Comprado: ${esc(x.t)}"><div class="t"><span>${esc(x.t)}</span>${x.receta?`<small>Para: ${esc(x.receta)}</small>`:''}</div><button class="del" data-dc="${i}" aria-label="Borrar">×</button></li>`).join('');
+  const n=it.filter(x=>!x.hecho).length;$('nav.tabs [data-go=compra]').lastChild.textContent=n?`Compra (${n})`:'Compra';
+}
+function renderRecetario(){
+  const r=S.recetario.recetas;
+  $('#lRec').innerHTML=r.length?r.map((x,i)=>`<div class="prop"><div class="tb"><b>${esc(totalMin(x))}</b><span>minutos</span></div><div class="pb"><h3>${esc(x.titulo)}</h3><div class="meta"><span class="dif">${esc(x.dificultad||'')}</span><span>${esc(x.raciones||'')} raciones</span></div><div class="row"><button class="pri" data-vr="${i}">Ver receta</button><button data-br="${i}">Borrar</button></div></div></div>`).join(''):'<p class="hint">Todavía no has guardado ninguna receta.</p>';
+}
+const totalMin=r=>(Number(r.tiempo_prep)||0)+(Number(r.tiempo_coccion)||0)||r.tiempo_min||'?';
+
+/* ---------- eventos de Mi cocina ---------- */
+$('#gPerfil').onclick=()=>{const p=S.cocina.perfil;p.nombre=$('#pNom').value.trim();p.comensales=Math.max(1,Number($('#pCom').value)||2);p.nivel=$('#pNiv').value;p.restricciones=$('#pRes').value.trim();save('cocina');render();$('#stPerfil').textContent='Guardado ✓';setTimeout(()=>$('#stPerfil').textContent='',2000)};
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,input');if(!t)return;const d=t.dataset;
+  if(d.deq!=null){S.cocina.equipos.splice(+d.deq,1);save('cocina');render()}
+  else if(d.com!=null){const eq=S.cocina.equipos,i=eq.findIndex(x=>norm(x.nombre)===norm(d.com));if(i>=0)eq.splice(i,1);else eq.push({nombre:d.com});save('cocina');render()}
+  else if(d.bas!=null){const o=S.cocina.basicosOff,i=o.indexOf(d.bas);if(i>=0)o.splice(i,1);else o.push(d.bas);save('cocina');render()}
+  else if(d.ding!=null){S.despensa.ingredientes.splice(+d.ding,1);save('despensa');render()}
+  else if(d.ck!=null){S.compra.items[+d.ck].hecho=t.checked;save('compra');renderCompra()}
+  else if(d.dc!=null){S.compra.items.splice(+d.dc,1);save('compra');renderCompra()}
+  else if(d.vr!=null){abrir(S.recetario.recetas[+d.vr],true)}
+  else if(d.br!=null){S.recetario.recetas.splice(+d.br,1);save('recetario');renderRecetario();toast('Receta borrada')}
+  else if(d.ver!=null){verDetalle(+d.ver)}
+  else if(d.fc!=null){faltaACompra(props[+d.fc].faltan,props[+d.fc].titulo)}
+});
+$('#fEqM').onsubmit=e=>{e.preventDefault();const v=$('#iEq').value.trim();if(!v)return;addUnique(S.cocina.equipos,{nombre:v});$('#iEq').value='';save('cocina');render();toast('Añadido a tu cocina')};
+$('#fBas').onsubmit=e=>{e.preventDefault();const v=$('#iBas').value.trim();if(!v)return;if(!S.cocina.basicos.some(b=>norm(b)===norm(v)))S.cocina.basicos.push(v);$('#iBas').value='';save('cocina');render()};
+$('#fIng').onsubmit=e=>{e.preventDefault();const v=$('#iIng').value.trim();if(!v)return;addUnique(S.despensa.ingredientes,{nombre:v,cantidad:''});$('#iIng').value='';save('despensa');render()};
+$('#vaciar').onclick=()=>{if(!S.despensa.ingredientes.length)return;S.despensa.ingredientes=[];save('despensa');render();toast('Lista vaciada')};
+
+/* ---------- Claude ---------- */
+async function prep(f){
+  const bm=await createImageBitmap(f).catch(()=>null);
+  let c;
+  if(bm){const k=Math.min(1,1568/Math.max(bm.width,bm.height));c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height)}
+  else{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(f)});const k=Math.min(1,1568/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height)}
+  return {media_type:'image/jpeg',data:c.toDataURL('image/jpeg',.82).split(',')[1]};
+}
+function parseJSON(t){
+  try{return JSON.parse(t)}catch{}
+  const m=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(m){try{return JSON.parse(m[1])}catch{}}
+  const i=t.search(/[\[{]/),j=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
+  if(i>=0&&j>i){try{return JSON.parse(t.slice(i,j+1))}catch{}}
+  return null;
+}
+async function ask(prompt,{files,statusEl,stopBtn,btn,msg,maxTokens}){
+  const ctl=new AbortController();stopBtn.hidden=false;stopBtn.onclick=()=>ctl.abort();btn.disabled=true;
+  statusEl.className='status';statusEl.textContent=msg;
+  try{
+    const images=files&&files.length?await Promise.all(files.slice(0,lim.images.maxCount).map(prep)):[];
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session)throw{msg:'Tu sesión ha caducado. Vuelve a entrar.'};
+    const r=await fetch(SB_URL+'/functions/v1/ia',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt:prompt+'\n\nResponde ÚNICAMENTE con el JSON, sin texto antes ni después.',images,max_tokens:maxTokens||3000})});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw{msg:out.error||'Algo falló. Vuelve a intentarlo.'};
+    const v=parseJSON(out.text||'');
+    if(!v)throw{msg:out.truncado?'La respuesta salió demasiado larga. Vuelve a intentarlo.':'La respuesta llegó incompleta. Vuelve a intentarlo.'};
+    statusEl.textContent='';return v;
+  }catch(e){if(e&&e.name==='AbortError'){statusEl.textContent='Parado.'}else{statusEl.className='status err';statusEl.textContent=(e&&e.msg)||'Sin conexión. Vuelve a intentarlo.'}return null}
+  finally{stopBtn.hidden=true;btn.disabled=false}
+}
+function setupFotos(inputs,thumbs,btn){
+  let files=[];const base=btn.textContent;
+  const pinta=()=>{thumbs.innerHTML='';files.forEach((f,i)=>{const d=document.createElement('div');d.className='th';const im=document.createElement('img');im.alt='';im.src=f._u||(f._u=URL.createObjectURL(f));const x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Quitar foto');x.onclick=()=>{files.splice(i,1);pinta()};d.append(im,x);thumbs.append(d)});btn.disabled=!files.length;btn.textContent=base+(files.length?` (${files.length})`:'')};
+  inputs.forEach(inp=>inp.onchange=()=>{files=files.concat([...inp.files]);inp.value='';const mx=lim?.images?.maxCount;if(mx&&files.length>mx){files=files.slice(0,mx);toast(`Máximo ${mx} fotos por envío`)}pinta()});
+  return {get:()=>files,clear:()=>{files=[];pinta()}};
+}
+
+/* reconocer utensilios */
+const fotosEq=setupFotos([$('#fEq'),$('#cEq')],$('#tEq'),$('#bEq'));let candEq=[];
+$('#bEq').onclick=async()=>{
+  const r=await ask(`Eres un asistente de cocina. Las fotos muestran la cocina de una persona: electrodomésticos, menaje y utensilios. Enumera cada elemento de cocina útil para cocinar que se vea con claridad (fuegos/placa y su tipo, horno, microondas, robots, batidoras, sartenes, ollas, cazos, moldes, bandejas, utensilios relevantes). Nombres en español de España, concretos (incluye tamaño o tipo si se aprecia, p. ej. "Sartén antiadherente 28 cm"). No inventes nada que no se vea. Responde solo con JSON: {"items":[{"nombre":"Horno eléctrico"}]}`,{files:fotosEq.get(),statusEl:$('#stEq'),stopBtn:$('#sEq'),btn:$('#bEq'),msg:'Mirando tus fotos… puede tardar medio minuto.'});
+  if(!r)return;candEq=(r.items||[]).map(x=>String(x.nombre||'').trim()).filter(Boolean);
+  if(!candEq.length){$('#stEq').textContent='No he reconocido utensilios. Prueba con otra foto o añádelos a mano.';return}
+  $('#detEq').innerHTML=`<p class="hint">He visto esto. Desmarca lo que no sea tuyo y guarda:</p><div class="chips">${candEq.map((n,i)=>`<label class="chip on"><input type="checkbox" checked data-cq="${i}" style="accent-color:var(--oli)"> ${esc(n)}</label>`).join('')}</div><div class="row" style="margin-top:10px"><button class="oli" id="gEq">Guardar en mi cocina</button></div>`;
+  $('#gEq').onclick=()=>{$$('[data-cq]').forEach(c=>{if(c.checked)addUnique(S.cocina.equipos,{nombre:candEq[+c.dataset.cq]})});save('cocina');$('#detEq').innerHTML='';fotosEq.clear();render();toast('Guardado en tu cocina')};
+};
+
+/* reconocer alimentos */
+const fotosAl=setupFotos([$('#fAl'),$('#cAl')],$('#tAl'),$('#bAl'));
+$('#bAl').onclick=async()=>{
+  const r=await ask(`Eres un asistente de cocina. Las fotos muestran la nevera, despensa o encimera de una persona. Identifica cada alimento o ingrediente que se vea con claridad y estima la cantidad visible. Nombres en español de España, genéricos y útiles para cocinar (p. ej. "pechuga de pollo", "tomate", "leche"). Lee etiquetas si se ven. No incluyas utensilios ni inventes nada. Responde solo con JSON: {"items":[{"nombre":"tomate","cantidad":"4 unidades"}]}`,{files:fotosAl.get(),statusEl:$('#stAl'),stopBtn:$('#sAl'),btn:$('#bAl'),msg:'Reconociendo alimentos… puede tardar medio minuto.'});
+  if(!r)return;const it=(r.items||[]).filter(x=>x&&x.nombre);
+  it.forEach(x=>addUnique(S.despensa.ingredientes,{nombre:String(x.nombre).trim(),cantidad:String(x.cantidad||'').trim()}));
+  save('despensa');fotosAl.clear();render();
+  $('#stAl').textContent=it.length?`He apuntado ${it.length} alimentos. Revisa la lista y quita o añade lo que haga falta.`:'No he reconocido alimentos. Prueba con otra foto.';
+};
+
+/* recetas */
+$$('#modo button').forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$('#modo button').forEach(x=>x.classList.toggle('on',x===b))});
+function contexto(){
+  const c=S.cocina,p=c.perfil;
+  return `PERFIL: ${p.comensales} comensales; nivel ${p.nivel}; restricciones: ${p.restricciones||'ninguna'}.
+EQUIPAMIENTO DISPONIBLE (solo esto): ${c.equipos.map(x=>x.nombre).join('; ')}.
+BÁSICOS QUE SIEMPRE TIENE: ${c.basicos.filter(b=>!c.basicosOff.includes(b)).join(', ')}.
+INGREDIENTES QUE TIENE HOY: ${S.despensa.ingredientes.map(x=>x.nombre+(x.cantidad?` (${x.cantidad})`:'')).join('; ')}.`;
+}
+$('#bRec').onclick=async()=>{
+  if(!perfilCompleto()){toast('Primero añade tus utensilios en Mi cocina');go('cocina');return}
+  if(!S.despensa.ingredientes.length){$('#stRec').className='status err';$('#stRec').textContent='Añade antes algún ingrediente.';return}
+  const tiempo=+$('#tiempo').value,tipo=$('#tipo').value,dific=$('#dific').value,extra=$('#extra').value.trim();
+  const reglaModo=modo==='A'?'OPCIÓN A: usa SOLO los ingredientes que tiene hoy y los básicos. "faltan" debe ser siempre una lista vacía.':'OPCIÓN B: puedes proponer recetas a las que les falten de 1 a 3 ingredientes fáciles de comprar; ponlos en "faltan" con cantidad. Al menos 2 de las 4 recetas deben tener algo en "faltan".';
+  const r=await ask(`Eres un cocinero de casa español. Propón 4 recetas variadas para esta persona.
+${contexto()}
+REGLAS: cada receta debe poder hacerse SOLO con el equipamiento disponible (si no hay horno, nada de horno, etc.). Respeta las restricciones. ${reglaModo}
+Tipo de plato: ${tipo}. ${tiempo?`Tiempo total máximo: ${tiempo} minutos.`:''} ${dific!=='Cualquiera'?`Dificultad: ${dific}.`:''} ${extra?`Petición: ${extra}.`:''}
+Aprovecha primero lo perecedero. Responde solo con JSON:
+{"recetas":[{"titulo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"usa":["tomate","huevo"],"faltan":[{"nombre":"nata para cocinar","cantidad":"200 ml"}]}]}`,{statusEl:$('#stRec'),stopBtn:$('#sRec'),btn:$('#bRec'),msg:'Pensando recetas para tu cocina…'});
+  if(!r)return;props=(r.recetas||[]).filter(x=>x&&x.titulo);cacheDet={};pintarProps();
+};
+function pintarProps(){
+  $('#props').innerHTML=props.length?`<h2 style="font-size:24px;margin:6px 0 12px">Puedes hacer</h2>`+props.map((x,i)=>{const f=(x.faltan||[]).filter(y=>y&&y.nombre);return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb"><h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-ver="${i}">Ver receta completa</button>${f.length?`<button data-fc="${i}">Añadir a la compra</button>`:''}</div></div></article>`}).join(''):'<p class="hint">No salieron recetas. Prueba con otra opción o más ingredientes.</p>';
+  $('#props').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function faltaACompra(f,titulo){let n=0;(f||[]).forEach(y=>{if(!y||!y.nombre)return;const t=`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`;if(!S.compra.items.some(z=>norm(z.t)===norm(t))){S.compra.items.push({t,hecho:false,receta:titulo||''});n++}});save('compra');renderCompra();toast(n?`${n} cosa(s) añadidas a la compra`:'Ya estaba en la lista')}
+
+async function verDetalle(i){
+  const p=props[i];if(cacheDet[i]){abrir(cacheDet[i]);return}
+  const st=$('#stRec');
+  const r=await ask(`Eres un cocinero de casa español. Escribe la receta COMPLETA, de principio a fin, de "${p.titulo}" (${p.descripcion}).
+${contexto()}
+${(p.faltan||[]).length?`Ingredientes que la persona comprará: ${p.faltan.map(y=>y.nombre).join(', ')}.`:'No hay que comprar nada: usa solo lo que tiene y los básicos.'}
+REGLAS: usa SOLO el equipamiento disponible y di en cada paso qué utensilio se usa, con temperatura, potencia o fuego (bajo/medio/alto) cuando proceda. Cantidades exactas para ${p.raciones||S.cocina.perfil.comensales} raciones, en g, ml, unidades o cucharadas. Pasos claros y ordenados desde sacar los ingredientes hasta emplatar, con el tiempo de cada uno. Respeta las restricciones. Marca "falta": true en los ingredientes que haya que comprar.
+Responde solo con JSON:
+{"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén 28 cm"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":""}`,{statusEl:st,stopBtn:$('#sRec'),btn:$('#bRec'),msg:`Escribiendo la receta de ${p.titulo}…`,maxTokens:5000});
+  if(!r||!r.titulo)return;r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));cacheDet[i]=r;abrir(r);
+}
+function abrir(r,guardada){
+  detalle=r;
+  const f=(r.ingredientes||[]).filter(x=>x.falta);
+  $('#shBody').innerHTML=`<h2 id="shTit">${esc(r.titulo)}</h2><div class="meta"><span>Preparación ${esc(r.tiempo_prep)} min</span><span>Cocción ${esc(r.tiempo_coccion)} min</span><span class="dif">${esc(r.dificultad)}</span><span>${esc(r.raciones)} raciones</span></div>
+  <details class="ut" id="ut"${utOpen()?' open':''}><summary>Utensilios <small>${(r.utensilios||[]).length} · toca para ${utOpen()?'ocultar':'ver'}</small></summary><div class="chips" style="padding-bottom:4px">${(r.utensilios||[]).map(u=>`<span class="chip on">${esc(u)}</span>`).join('')}</div></details>
+  <h3 style="font-size:20px;margin:18px 0 6px">Ingredientes</h3><ul class="ing">${(r.ingredientes||[]).map(x=>`<li class="${x.falta?'fx':''}"><span class="q">${esc(x.cantidad)}</span><span>${esc(x.nombre)}${x.falta?' <b style="color:#8a5f00">· comprar</b>':''}</span></li>`).join('')}</ul>
+  ${f.length?`<div class="row" style="margin-top:12px"><button id="shCompra">Añadir lo que falta a la compra</button></div>`:''}
+  <h3 style="font-size:20px;margin:22px 0 6px">Elaboración</h3><p class="hint">Toca cada paso al terminarlo.</p><ol class="pasos">${(r.pasos||[]).map((x,i)=>{const m=Number(x.minutos)||0,k=tkey(r,i);if(m>0&&!T[k])T[k]={total:Math.round(m*60),left:Math.round(m*60),end:null,done:false,label:`paso ${i+1} de ${r.titulo}`};return `<li tabindex="0"><span></span><div><p>${esc(x.texto)}</p>${m>0?`<div class="tm"><button type="button" class="timer" data-tk="${esc(k)}"></button><button type="button" class="treset" data-tr="${esc(k)}" aria-label="Reiniciar cronómetro" hidden>↺</button></div>`:''}</div></li>`}).join('')}</ol>
+  ${(r.consejos||[]).filter(Boolean).length?`<h3 style="font-size:20px;margin:22px 0 6px">Consejos</h3><ul>${r.consejos.filter(Boolean).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
+  ${r.conservacion?`<h3 style="font-size:20px;margin:22px 0 6px">Conservación</h3><p>${esc(r.conservacion)}</p>`:''}<div id="finBox"><button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button></div><p class="hint" style="margin-top:24px">Receta generada con IA. Revisa alérgenos, frescura de los alimentos y temperaturas de cocción.</p>`;
+  const ut=$('#ut');if(ut)ut.ontoggle=()=>{try{localStorage.setItem('clqh_utOpen',ut.open?'1':'0')}catch{}ut.querySelector('summary small').textContent=`${(r.utensilios||[]).length} · toca para ${ut.open?'ocultar':'ver'}`};
+  pintaTimers();
+  $('#finBtn').onclick=()=>{FIN=null;pintaFin(r,true)};
+  $$('.pasos li').forEach(li=>{li.querySelector('span').remove();const t=()=>li.classList.toggle('ok');li.onclick=e=>{if(e.target.closest('.tm'))return;t()};li.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
+  if(f.length)$('#shCompra').onclick=()=>faltaACompra(r.faltan||f,r.titulo);
+  $('#guardar').hidden=!!guardada||S.recetario.recetas.some(x=>x.titulo===r.titulo);
+  $('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';
+}
+/* al terminar: despensa y compra */
+let FIN=null;
+const nt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
+const casa=(a,b)=>{a=nt(a);b=nt(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
+function pintaFin(r,ir){
+  if(!FIN)FIN=(r.ingredientes||[]).filter(x=>x&&x.nombre).map(x=>{const bas=S.cocina.basicos.some(b=>casa(b,x.nombre)),idx=S.despensa.ingredientes.findIndex(d=>casa(d.nombre,x.nombre));return {nombre:String(x.nombre),cantidad:String(x.cantidad||''),bas,idx,acabo:!bas,compra:!bas}});
+  const box=$('#finBox');
+  box.innerHTML=`<div class="fin"><h3>¿Qué has gastado?</h3><p class="hint" style="margin:0 0 4px">Lo que se ha acabado sale de tu lista de ingredientes. Marca lo que quieras volver a comprar.</p>${FIN.map((x,i)=>`<div class="frow"><div><b>${esc(x.nombre)}</b><small>${esc(x.cantidad)}${x.bas?' · básico de despensa':(x.idx<0?' · no estaba en tu lista':'')}</small></div><div class="fopts"><span class="seg2" role="group" aria-label="${esc(x.nombre)}"><button type="button" data-fa="${i}" data-v="1" class="${x.acabo?'on':''}" aria-pressed="${x.acabo}">Se acabó</button><button type="button" data-fa="${i}" data-v="0" class="${x.acabo?'':'on'}" aria-pressed="${!x.acabo}">Queda algo</button></span><label class="fc"><input type="checkbox" data-fcm="${i}" ${x.compra?'checked':''}> A la compra</label></div></div>`).join('')}<div class="row" style="margin-top:14px"><button class="pri" id="finOk">Actualizar despensa y compra</button><button id="finNo">Cancelar</button></div></div>`;
+  $('#finOk').onclick=()=>{
+    const quitar=FIN.filter(x=>x.acabo&&x.idx>=0).map(x=>x.idx).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a);
+    quitar.forEach(i=>S.despensa.ingredientes.splice(i,1));
+    let n=0;FIN.filter(x=>x.compra).forEach(x=>{if(!S.compra.items.some(z=>!z.hecho&&casa(z.t.replace(/\s*\(.*\)$/,''),x.nombre))){S.compra.items.push({t:x.nombre,hecho:false,receta:r.titulo||''});n++}});
+    save('despensa');save('compra');render();
+    box.innerHTML=`<div class="fin"><h3>Hecho</h3><p style="margin:0">${quitar.length?`He quitado ${quitar.length} ${quitar.length===1?'ingrediente':'ingredientes'} de tu despensa`:'Tu despensa queda igual'}${n?` y he añadido ${n} a la compra`:''}.</p></div>`;
+    toast('Despensa y compra actualizadas');FIN=null;
+  };
+  $('#finNo').onclick=()=>{FIN=null;box.innerHTML='<button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button>';$('#finBtn').onclick=()=>pintaFin(r,true)};
+  if(ir)box.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('#sheet').addEventListener('click',e=>{
+  const a=e.target.closest('[data-fa]');if(a&&FIN){const x=FIN[+a.dataset.fa];x.acabo=a.dataset.v==='1';x.compra=x.acabo&&!x.bas;pintaFin(detalle);return}
+  const c=e.target.closest('[data-fcm]');if(c&&FIN){FIN[+c.dataset.fcm].compra=c.checked}
+});
+/* cronómetros */
+const T={};let actx=null,tInt=null;
+function tkey(r,i){return (r.titulo||'receta')+'|'+i}
+function utOpen(){try{return localStorage.getItem('clqh_utOpen')!=='0'}catch{return true}}
+const fmtT=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const RELOJ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
+function leftOf(t){return t.end?Math.max(0,Math.ceil((t.end-Date.now())/1000)):t.left}
+function pintaTimers(){
+  $$('[data-tk]').forEach(b=>{const t=T[b.dataset.tk];if(!t)return;const l=leftOf(t);
+    b.className='timer'+(t.end?' run':'')+(t.done?' done':'');
+    b.innerHTML=RELOJ+'<span>'+(t.done?'¡Listo!':(t.end?'Pausar · ':(l<t.total?'Seguir · ':'Iniciar · '))+fmtT(l))+'</span>';
+    b.setAttribute('aria-label',t.done?'Tiempo cumplido':(t.end?'Pausar cronómetro, quedan '+fmtT(l):'Iniciar cronómetro de '+fmtT(l)));
+    const rs=document.querySelector(`[data-tr="${CSS.escape(b.dataset.tk)}"]`);if(rs)rs.hidden=!(t.done||l<t.total)});
+}
+function pita(){
+  try{if(actx){[0,0.45,0.9].forEach(d=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(0.0001,actx.currentTime+d);g.gain.exponentialRampToValueAtTime(0.35,actx.currentTime+d+0.02);g.gain.exponentialRampToValueAtTime(0.0001,actx.currentTime+d+0.35);o.start(actx.currentTime+d);o.stop(actx.currentTime+d+0.4)})}}catch{}
+  try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch{}
+}
+function tick(){
+  let vivos=0;
+  for(const k in T){const t=T[k];if(!t.end)continue;vivos++;if(Date.now()>=t.end){t.end=null;t.left=0;t.done=true;pita();toast('⏱ ¡Tiempo! '+t.label)}}
+  pintaTimers();if(!vivos){clearInterval(tInt);tInt=null}
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-tk]'),rs=e.target.closest('[data-tr]');
+  if(b){e.stopPropagation();const t=T[b.dataset.tk];if(!t)return;
+    try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC()}else if(actx.state==='suspended')actx.resume()}catch{}
+    if(t.done){t.done=false;t.left=t.total}
+    else if(t.end){t.left=leftOf(t);t.end=null}
+    else{t.end=Date.now()+t.left*1000;if(!tInt)tInt=setInterval(tick,500)}
+    pintaTimers()}
+  else if(rs){e.stopPropagation();const t=T[rs.dataset.tr];if(!t)return;t.end=null;t.done=false;t.left=t.total;pintaTimers()}
+},true);
+$('#cerrar').onclick=()=>{$('#sheet').classList.remove('on');document.body.style.overflow=''};
+$('#guardar').onclick=()=>{if(!detalle)return;S.recetario.recetas.unshift(detalle);S.recetario.recetas=S.recetario.recetas.slice(0,40);save('recetario');renderRecetario();$('#guardar').hidden=true;toast('Guardada en tu recetario')};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))$('#cerrar').click()});
+
+/* compra */
+$('#fCom').onsubmit=e=>{e.preventDefault();const v=$('#iCom').value.trim();if(!v)return;S.compra.items.push({t:v,hecho:false,receta:''});$('#iCom').value='';save('compra');renderCompra()};
+$('#limpiar').onclick=()=>{S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');renderCompra()};
+$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}h.forEach(x=>addUnique(S.despensa.ingredientes,{nombre:x.t.replace(/\s*\(.*\)$/,''),cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||''}));S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');save('despensa');render();toast('Pasado a tus ingredientes')};
+$('#copiar').onclick=async()=>{const t=S.compra.items.filter(x=>!x.hecho).map(x=>'• '+x.t).join('\n');if(!t){toast('No hay nada pendiente');return}try{await navigator.clipboard.writeText('Lista de la compra\n'+t);toast('Lista copiada')}catch{$('#stCom').textContent=t;toast('Cópiala desde abajo')}};
+
+/* ---------- acceso ---------- */
+let authModo='in';
+$$('#authSeg button').forEach(b=>b.onclick=()=>{authModo=b.dataset.a;$$('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));$('#soloUp').hidden=authModo!=='up';$('#passHint').hidden=authModo!=='up';$('#bAuth').textContent=authModo==='up'?'Crear cuenta':'Entrar';$('#aPass').autocomplete=authModo==='up'?'new-password':'current-password';$('#stAuth').textContent=''});
+$('#fAuth').onsubmit=async e=>{
+  e.preventDefault();const st=$('#stAuth'),btn=$('#bAuth');st.className='status';
+  const email=$('#aMail').value.trim(),password=$('#aPass').value;
+  btn.disabled=true;
+  try{
+    if(authModo==='up'){
+      st.textContent='Creando tu cuenta…';
+      const r=await fetch(SB_URL+'/functions/v1/registro',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({email,password,nombre:$('#aNom').value.trim(),codigo:$('#aCod').value.trim()})});
+      const out=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(out.error||'No se pudo crear la cuenta.');
+    }
+    st.textContent='Entrando…';
+    const {error}=await sb.auth.signInWithPassword({email,password});
+    if(error)throw new Error(/invalid/i.test(error.message)?'Correo o contraseña incorrectos.':'No se pudo entrar. Revisa tu conexión.');
+    st.textContent='';
+  }catch(err){st.className='status err';st.textContent=err.message}
+  finally{btn.disabled=false}
+};
+$('#salir').onclick=()=>sb.auth.signOut();
+
+async function cargar(user){
+  uid=user.id;
+  const {data,error}=await sb.from('user_data').select('key,data');
+  if(error){$('#carga').hidden=false;$('#carga').textContent='No se pudieron cargar tus datos. Revisa la conexión y recarga.';return}
+  (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
+  if(!S.cocina.basicosOff)S.cocina.basicosOff=[];
+  const nom=user.user_metadata&&user.user_metadata.nombre;
+  if(nom&&!S.cocina.perfil.nombre){S.cocina.perfil.nombre=nom;save('cocina')}
+  $('#cuentaInfo').textContent='Has entrado como '+user.email;
+  $('#carga').hidden=true;$('#nav').hidden=false;
+  render();
+  const h=location.hash.slice(1);
+  go(['cocinar','cocina','compra','recetario'].includes(h)?h:(perfilCompleto()?'cocinar':'cocina'));
+}
+let cargado=null;
+sb.auth.onAuthStateChange((ev,session)=>{
+  const u=session&&session.user;
+  if(u&&cargado!==u.id){cargado=u.id;setTimeout(()=>cargar(u),0)}
+  if(!u){cargado=null;uid=null;$('#nav').hidden=true;$('#carga').hidden=true;$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
+});
+}
+</script>
+</body>
+</html>
