@@ -81,7 +81,7 @@ label.f{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
     <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó" style="margin-bottom:12px">
    </div>
    <label class="f" for="aMail">Correo electrónico</label><input type="email" id="aMail" autocomplete="email" required style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);margin-bottom:12px">
-   <label class="f" for="aPass">Contraseña</label><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+   <label class="f" for="aPass">Contraseña</label><div style="position:relative"><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 52px 10px 12px;background:#fff"><button type="button" id="verPass" aria-label="Mostrar contraseña" aria-pressed="false" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M3 3l18 18" style="display:none"/></svg></button></div>
    <p class="hint" id="passHint" hidden>Mínimo 8 caracteres.</p>
    <button class="pri" id="bAuth" style="width:100%;margin-top:16px">Entrar</button>
   </form>
@@ -528,6 +528,7 @@ $('#fAuth').onsubmit=async e=>{
   finally{btn.disabled=false}
 };
 $('#salir').onclick=()=>sb.auth.signOut();
+$('#verPass').onclick=()=>{const i=$('#aPass'),v=i.type==='password';i.type=v?'text':'password';const b=$('#verPass');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Ocultar contraseña':'Mostrar contraseña');b.querySelector('.tachado').style.display=v?'':'none';i.focus()};
 
 async function cargar(user){
   uid=user.id;
