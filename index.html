@@ -87,6 +87,13 @@ main{padding-top:16px!important}
 .macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
 .macros div{background:#fff;border-radius:10px;padding:8px 6px;text-align:center;box-shadow:0 1px 0 #d7dff0}.macros b{display:block;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}.macros span{font-size:12px;color:var(--mute)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:#fff;border:1px solid #c3cee6;border-radius:999px;padding:3px 10px;font-size:14px}
+.alerta{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff1ec;border:1.5px solid #f0b8a8;color:#7a2a14;border-radius:12px;padding:8px 12px;margin:0 0 10px;font-size:14.5px;font-weight:600;min-height:44px}
+.alerta svg{flex:none;width:22px;height:22px}.alerta span{flex:1;line-height:1.3}
+.scan{display:grid;gap:8px;width:100%}.scan .sr{display:grid;grid-template-columns:auto minmax(0,1fr) 150px;gap:8px;align-items:center;background:var(--bg);border-radius:10px;padding:8px}
+.scan .sr input[type=checkbox]{width:22px;height:22px;accent-color:var(--tom)}.scan .sr small{display:block;color:var(--mute);font-size:12.5px}
+.scan .sr input[type=date]{min-height:40px;padding:4px 6px;font-size:15px}
+@media(max-width:380px){.scan .sr{grid-template-columns:auto minmax(0,1fr)}.scan .sr input[type=date]{grid-column:2}}
+.obj .chip[aria-pressed=true]{background:var(--tom);border-color:var(--tom);color:#fff}
 .chip.falta{background:#fff4cf;border-color:#e3c46a;color:#7a5400}
 .chip>button[data-bas]{min-height:30px!important}.chip .mv{border:0;background:none;min-height:28px;padding:0 4px;color:var(--tom);font-size:13px;font-weight:700}
 .stp{display:flex;align-items:center;gap:8px;flex:1 1 100%;background:#fff;border-radius:10px;padding:6px 8px}.stp span{flex:1}.stp button{width:40px;min-height:40px;padding:0;font-size:20px;background:var(--oliS);border:0}.stp b{min-width:22px;text-align:center}
@@ -201,6 +208,8 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
  <section class="desp" aria-labelledby="despT">
   <div class="hd"><h2 id="despT">Lo que tienes</h2><span class="fecha" id="despFecha" hidden></span></div>
   <div class="aviso" id="despAviso" hidden></div>
+  <button type="button" class="alerta" id="alertaCad" hidden></button>
+  <input type="file" id="fCad" accept="image/*" capture="environment" multiple hidden><button id="bCad" hidden></button><button id="sCad" hidden></button>
   <div class="lugares">
    <button type="button" class="lugar nev" data-lugar="nevera"><span class="bd" id="bNev">0</span><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="16" y="4" width="32" height="54" rx="6" fill="#fff" stroke="#1d3f8f" stroke-width="2.5"/><path d="M16 21h32" stroke="#1d3f8f" stroke-width="2.5"/><path d="M42 9v7M42 27v12" stroke="#1d3f8f" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="31" r="3.2" fill="#f2b705"/><rect x="21" y="41" width="9" height="6" rx="1.5" fill="#e8738a"/><path d="M21 58v3M43 58v3" stroke="#1d3f8f" stroke-width="2.5" stroke-linecap="round"/><path class="frio" d="M27 11l3 3m0-3l-3 3" stroke="#7fa3e6" stroke-width="1.6" stroke-linecap="round"/></svg><b>Frigorífico</b><small id="cNev">Nevera y congelador</small></button>
    <button type="button" class="lugar alm" data-lugar="despensa"><span class="bd" id="bAlm">0</span><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="6" width="48" height="52" rx="5" fill="#fff" stroke="#9a6a00" stroke-width="2.5"/><path d="M8 24h48M8 42h48" stroke="#9a6a00" stroke-width="2.5"/><rect x="14" y="12" width="9" height="12" rx="2" fill="#e8738a"/><rect x="26" y="14" width="9" height="10" rx="2" fill="#1d3f8f"/><path d="M39 24v-9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v9z" fill="#f2b705"/><rect x="14" y="31" width="12" height="11" rx="2" fill="#7aa35a"/><rect x="30" y="30" width="8" height="12" rx="2" fill="#f2b705"/><rect x="42" y="33" width="9" height="9" rx="4.5" fill="#d9822b"/><rect x="14" y="48" width="36" height="5" rx="2" fill="#e9d8b4"/></svg><b>Despensa</b><small id="cAlm">Conservas y secos</small></button>
@@ -356,6 +365,13 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card"><h2>Tu recetario</h2><p class="hint">Las recetas que cocinas y las que guardas quedan aquí. Valóralas y marca tus favoritas: así te propondré cosas más a tu gusto.</p>
   <div class="filt" id="recFilt" role="group" aria-label="Filtrar recetas"><button type="button" class="on" data-rf="todas">Todas</button><button type="button" data-rf="fav">Favoritas</button><button type="button" data-rf="hechas">Ya cocinadas</button></div>
   <div id="lRec"></div></div>
+ <div class="card" id="saludCard"><h2>Recetas para cuidarte</h2><p class="hint">Elige uno o varios objetivos y te propongo recetas adaptadas, hechas con tu cocina.</p>
+  <div class="chips obj" id="objetivos" role="group" aria-label="Objetivos"></div>
+  <label class="fc" style="margin-top:8px"><input type="checkbox" id="salTengo"> Usar sobre todo lo que tengo en casa</label>
+  <div class="row"><button class="pri" id="bSal">Ver recetas</button><button id="sSal" hidden>Parar</button></div>
+  <p class="status" id="stSal"></p>
+  <div id="sals" style="margin-top:8px"></div>
+  <p class="hint" style="margin:8px 0 0">Orientativo: no sustituye el consejo de tu médico o nutricionista. Si tienes una enfermedad o tomas medicación, consúltalo con ellos.</p></div>
  <div class="card" id="sugCard"><h2>Sugerencias de temporada</h2><p class="hint" id="sugHint">Platos de temporada y para las fechas que vienen, pensados para tu cocina y tus gustos.</p>
   <div class="row"><button class="pri" id="bSug">Ver sugerencias</button><button id="sSug" hidden>Parar</button></div>
   <p class="status" id="stSug"></p>
@@ -407,7 +423,7 @@ const S={cocina:{perfil:{nombre:'',comensales:2,nivel:'medio',restricciones:'',g
 const SB_URL='https://brfimhrabwvfiyekuias.supabase.co',SB_KEY='sb_publishable_oRp7penCwAMdX0aPCiNRaw_HPY61Zrj';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const lim={images:{maxCount:6}};
-let uid=null,lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
+let uid=null,lsScan=null,cadCtx=null,sals=[],salObj=[],lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const NIV={principiante:'Principiante',medio:'Me defiendo',avanzado:'Avanzado'};
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.6 7.4 4 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3 0 5.4 2.9 4 6.3C19 15.6 12 20 12 20z"/></svg>';
@@ -466,6 +482,11 @@ function render(){
   $('#bNev').textContent=nNev+nCon;$('#cNev').textContent=`${nNev} en nevera · ${nCon} congelado${nCon===1?'':'s'}`;
   $('#bAlm').textContent=nAlm;$('#cAlm').textContent=nAlm?`${nAlm} producto${nAlm===1?'':'s'}`:'Conservas y secos';
   const be=$('#bEse');be.textContent=falt?`Faltan ${falt}`:`${bas.length}`;be.classList.toggle('falta',falt>0);$('#cEse').textContent=falt?'Toca para ver qué falta':'Lo tienes todo';
+  const prox=ing.map((x,i)=>({x,i,d:x.cad?haceDias(x.cad+'T12:00:00'):null})).filter(o=>o.d!=null&&o.d>=-3).sort((a,b)=>b.d-a.d);
+  const al=$('#alertaCad');al.hidden=!prox.length;
+  if(prox.length)al.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><span>${prox.length===1?'Caduca pronto':`${prox.length} productos caducan pronto`}: ${esc(prox.slice(0,3).map(o=>`${o.x.nombre} (${cadTxt(o.x.cad).replace('caduca ','')})`).join(', '))}${prox.length>3?'…':''}</span>`;
+  al.dataset.lugar=prox.length?(lugarOf(prox[0].x)==='despensa'?'despensa':'nevera'):'';
+  al.dataset.tab=prox.length&&lugarOf(prox[0].x)==='congelador'?'congelador':'';
   const fp=$('#despFecha');fp.hidden=!ing.length;
   if(ing.length){fp.textContent=fe?fechaTxt(fe):'Sin fecha';fp.classList.toggle('vieja',!fe||haceDias(fe)>=3)}
   const av=$('#despAviso'),vieja=ing.length&&(!fe||haceDias(fe)>=3);av.hidden=!vieja;
@@ -576,7 +597,7 @@ $('#planBar').addEventListener('click',e=>{
 $('#gPerfil').onclick=()=>{const p=S.cocina.perfil;p.nombre=$('#pNom').value.trim();p.comensales=Math.max(1,Number($('#pCom').value)||2);p.nivel=$('#pNiv').value;p.restricciones=$('#pRes').value.trim();p.gustos=$('#pGus').value.trim();save('cocina');render();toast('Datos guardados')};
 $('#bUser').onclick=()=>go('perfil');
 document.addEventListener('click',e=>{
-  const lg=e.target.closest('[data-lugar]');if(lg){abrirLugar(lg.dataset.lugar);return}
+  const lg=e.target.closest('[data-lugar]');if(lg&&lg.dataset.lugar){if(lg.dataset.tab)lsTab=lg.dataset.tab;abrirLugar(lg.dataset.lugar);return}
   const ab=e.target.closest('[data-abrir]');if(ab){abrirPanel(ab.dataset.abrir);return}
   if(e.target.closest('#sigueIgual')){touchDesp();save('despensa');render();toast('Perfecto, lista al día');return}
   const t=e.target.closest('button,input');if(!t)return;const d=t.dataset;
@@ -600,6 +621,8 @@ document.addEventListener('click',e=>{
   else if(d.vs!=null){verDetalle(sugs[+d.vs],'s'+d.vs,{st:$('#stSug'),stop:$('#sSug'),btn:$('#bSug')})}
   else if(d.fc!=null){faltaACompra(props[+d.fc].faltan,props[+d.fc].titulo)}
   else if(d.fcs!=null){faltaACompra(sugs[+d.fcs].faltan,sugs[+d.fcs].titulo)}
+  else if(d.vh!=null){verDetalle(sals[+d.vh],'h'+d.vh,{st:$('#stSal'),stop:$('#sSal'),btn:$('#bSal')})}
+  else if(d.fch!=null){faltaACompra(sals[+d.fch].faltan,sals[+d.fch].titulo)}
 });
 function abrirPanel(cual,lugar){
   const f=cual==='fotos',m=cual==='mano';fotoLugar=f?(lugar||null):null;
@@ -635,7 +658,7 @@ function pintaEdicion(){
    <div><label class="f" for="edNom">Nombre</label><input type="text" id="edNom" value="${esc(it.nombre)}"></div>
    <div class="g3"><div><label class="f" for="edCan">Cantidad</label><input type="text" id="edCan" value="${esc(it.cantidad||'')}" placeholder="p. ej. 2 unidades, 500 g"></div>
    <div><label class="f" for="edLug">Dónde está</label><select id="edLug"><option value="nevera"${l==='nevera'?' selected':''}>Nevera</option><option value="congelador"${l==='congelador'?' selected':''}>Congelador</option><option value="despensa"${l==='despensa'?' selected':''}>Despensa</option></select></div></div>
-   <div><label class="f" for="edCad">Caduca (opcional)</label><input type="date" id="edCad" value="${esc(it.cad||'')}"></div>
+   <div><label class="f" for="edCad">Caduca (opcional)</label><div class="row" style="flex-wrap:nowrap"><input type="date" id="edCad" value="${esc(it.cad||'')}" style="flex:1"><button type="button" id="edFoto" style="display:inline-flex;align-items:center;gap:6px;white-space:nowrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg>Foto de la fecha</button></div><p class="status" id="stEdCad"></p></div>
    <div class="row"><button type="button" class="pri" id="edOk">Guardar cambios</button><button type="button" id="edDel">Quitar de la lista</button></div>
    <div class="info" id="infoBox">${it.info?pintaInfo(it.info):`<p style="margin:0 0 10px">Calorías, nutrientes, temporada, cómo conservarlo y cómo elegirlo.</p><button type="button" class="pri" id="edInfo">Ver propiedades de ${esc(it.nombre)}</button><p class="status" id="stInfo"></p><button id="sInfo" hidden>Parar</button>`}</div>
   </div>`;
@@ -645,6 +668,7 @@ function pintaEdicion(){
     touchDesp();save('despensa');lsEdit=null;if(lsLugar==='nevera'&&it.lugar!=='despensa')lsTab=it.lugar;render();toast('Guardado')};
   $('#edDel').onclick=()=>{S.despensa.ingredientes.splice(lsEdit,1);lsEdit=null;touchDesp();save('despensa');render();toast('Quitado de la lista')};
   const bi=$('#edInfo');if(bi)bi.onclick=()=>verInfo(it);
+  $('#edFoto').onclick=()=>{cadCtx={modo:'ficha',it};$('#fCad').click()};
   return true;
 }
 function pintaInfo(f){
@@ -669,6 +693,7 @@ Responde solo con JSON: {"nombre":"","resumen":"una frase","por100g":{"kcal":0,"
 function pintaLugar(){
   const L=lsLugar;if(!L)return;
   $('#lsForm').hidden=false;
+  if(lsScan){pintaScan();return}
   if(lsEdit!=null){$('#lsIco').innerHTML=ICO[L];$('#lsT').textContent='Editar';if(pintaEdicion())return}
   $('#lsIco').innerHTML=ICO[L];$('#lsT').textContent={nevera:'Frigorífico',despensa:'Despensa',esenciales:'Esenciales'}[L];
   const ing=S.despensa.ingredientes;
@@ -688,16 +713,67 @@ function pintaLugar(){
     $('#lsHint').textContent=items.length?`Toca un producto para editarlo y ver sus propiedades. «→ ${sig}» lo cambia de sitio.`:'No hay nada apuntado aquí todavía.';
     $('#lsList').innerHTML=items.map(o=>{const ct=cadTxt(o.x.cad);return `<span class="chip${ct?' cad':''}"><button type="button" class="cn" data-edit="${o.i}" aria-label="Editar ${esc(o.x.nombre)}">${esc(o.x.nombre)}${o.x.cantidad?` <small style="color:var(--mute);font-weight:400">${esc(o.x.cantidad)}</small>`:''}${ct?`<span class="cd">· ${ct}</span>`:''}</button><button class="mv" data-mov="${o.i}" aria-label="Mover ${esc(o.x.nombre)} a ${sig}">→ ${sig}</button><button class="x" data-ding="${o.i}" aria-label="Quitar ${esc(o.x.nombre)}">×</button></span>`}).join('');
     $('#lsIn').placeholder=tab==='despensa'?'Añadir, p. ej. lentejas, atún en lata':tab==='congelador'?'Añadir, p. ej. guisantes, merluza':'Añadir, p. ej. 6 huevos, leche';
-    $('#lsExtra').innerHTML=`<button type="button" class="ac1" data-fotos-de="${tab}" style="display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 16px">${'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}Fotos ${tab==='despensa'?'de la despensa':tab==='congelador'?'del congelador':'de la nevera'}</button>`;
+    $('#lsExtra').innerHTML=`<button type="button" class="ac1" data-fotos-de="${tab}" style="display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 16px">${'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}Fotos ${tab==='despensa'?'de la despensa':tab==='congelador'?'del congelador':'de la nevera'}</button><button type="button" data-fotocad="${tab}" style="display:inline-flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg>Fotos de las fechas</button>`;
   }
 }
 $('#lsCerrar').onclick=cerrarLugar;
-$('#lsheet').addEventListener('click',e=>{if(e.target===$('#lsheet'))cerrarLugar();const ed=e.target.closest('[data-edit]');if(ed){lsEdit=+ed.dataset.edit;pintaLugar();$('#lsheet .lsbox').scrollTop=0;return}if(e.target.closest('[data-volver]')){lsEdit=null;pintaLugar();return}const f=e.target.closest('[data-fotos-de]');if(f){const t=f.dataset.fotosDe;cerrarLugar();abrirPanel('fotos',t)}});
+$('#lsheet').addEventListener('click',e=>{if(e.target===$('#lsheet'))cerrarLugar();const ed=e.target.closest('[data-edit]');if(ed){lsEdit=+ed.dataset.edit;pintaLugar();$('#lsheet .lsbox').scrollTop=0;return}if(e.target.closest('[data-volver]')){lsEdit=null;pintaLugar();return}const fc=e.target.closest('[data-fotocad]');if(fc){cadCtx={modo:'zona',tab:fc.dataset.fotocad};$('#fCad').click();return}if(e.target.closest('[data-scanok]')){aplicarScan();return}if(e.target.closest('[data-scanno]')){lsScan=null;pintaLugar();return}
+  const f=e.target.closest('[data-fotos-de]');if(f){const t=f.dataset.fotosDe;cerrarLugar();abrirPanel('fotos',t)}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lsheet').hidden){if(lsEdit!=null){lsEdit=null;pintaLugar()}else cerrarLugar()}});
 $('#lsForm').onsubmit=e=>{e.preventDefault();const v=$('#lsIn').value.trim();if(!v)return;const parts=v.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
   if(lsLugar==='esenciales'){parts.forEach(s=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(s)))S.cocina.basicos.push(s)});save('cocina')}
   else{const tab=lsLugar==='nevera'?lsTab:'despensa';parts.forEach(s=>addUnique(S.despensa.ingredientes,{nombre:s,cantidad:'',lugar:tab}));touchDesp();save('despensa')}
   $('#lsIn').value='';render()};
+
+/* ---------- fechas de caducidad por foto ---------- */
+function pintaScan(){
+  $('#lsTabs').hidden=true;$('#lsForm').hidden=true;$('#lsExtra').innerHTML='';
+  $('#lsIco').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#1d3f8f" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+  $('#lsT').textContent='Fechas de caducidad';
+  $('#lsHint').textContent='He leído estas fechas. Corrige lo que haga falta y desmarca lo que no quieras guardar.';
+  $('#lsList').innerHTML=`<div class="scan">${lsScan.map((r,i)=>{const ex=S.despensa.ingredientes.find(d=>casa(d.nombre,r.producto));return `<div class="sr"><input type="checkbox" checked data-sc="${i}" aria-label="Guardar ${esc(r.producto)}"><div><b>${esc(ex?ex.nombre:r.producto)}</b><small>${ex?'Ya está en tu lista':'Nuevo: se añadirá a tu lista'}${r.tipo==='consumo preferente'?' · consumo preferente':''}</small></div><input type="date" data-sd="${i}" value="${esc(r.fecha||'')}" aria-label="Fecha de ${esc(r.producto)}"></div>`}).join('')}</div><div class="row" style="margin-top:12px"><button type="button" class="pri" data-scanok>Guardar fechas</button><button type="button" data-scanno>Descartar</button></div>`;
+}
+function aplicarScan(){
+  let n=0,nuevos=0;
+  lsScan.forEach((r,i)=>{const c=$(`[data-sc="${i}"]`),d=$(`[data-sd="${i}"]`);if(!c||!c.checked||!d.value)return;
+    const ex=S.despensa.ingredientes.find(x=>casa(x.nombre,r.producto));
+    if(ex)ex.cad=d.value;else{S.despensa.ingredientes.push({nombre:r.producto,cantidad:'',lugar:r.lugar&&['nevera','congelador','despensa'].includes(r.lugar)?r.lugar:lugarDe(r.producto),cad:d.value});nuevos++}n++});
+  lsScan=null;touchDesp();save('despensa');render();toast(n?`${n} ${n===1?'fecha guardada':'fechas guardadas'}${nuevos?` · ${nuevos} producto${nuevos===1?'':'s'} nuevo${nuevos===1?'':'s'}`:''}`:'No se ha guardado nada');
+}
+$('#fCad').onchange=async()=>{
+  const f=[...$('#fCad').files];$('#fCad').value='';if(!f.length||!cadCtx)return;
+  const ctx=cadCtx,hoy=new Date(),hoyS=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
+  const cand=ctx.modo==='ficha'?[ctx.it.nombre]:ctx.modo==='compra'?ctx.nombres:S.despensa.ingredientes.filter(x=>lugarOf(x)===ctx.tab).map(x=>x.nombre);
+  const st=ctx.modo==='ficha'?$('#stEdCad'):ctx.modo==='compra'?$('#stDic'):$('#lsHint');
+  if(ctx.modo==='zona'){lsScan=null}
+  const r=await ask(`Las fotos muestran envases de alimentos con su fecha de caducidad o de consumo preferente impresa (puede poner "cad.", "consumir antes de", "best before", "EXP" o solo la fecha). Hoy es ${hoyS}.
+Para cada producto en el que se lea una fecha, indica el producto y la fecha en formato AAAA-MM-DD. Si la fecha solo tiene día y mes, o mes y año, usa la fecha futura más próxima que tenga sentido (si solo hay mes y año, el último día de ese mes). No inventes fechas que no se lean.
+${cand.length?`Productos que la persona tiene apuntados: ${cand.join('; ')}. Si un producto de la foto es uno de estos, usa EXACTAMENTE ese nombre.`:''}
+Indica también dónde se guarda: "nevera", "congelador" o "despensa".
+Responde solo con JSON: {"items":[{"producto":"yogur natural","fecha":"2026-12-15","tipo":"caducidad|consumo preferente","lugar":"nevera"}]}`,{files:f.slice(0,6),statusEl:st,stopBtn:$('#sCad'),btn:$('#bCad'),msg:'Leyendo las fechas…'});
+  if(!r)return;const it=(r.items||[]).filter(x=>x&&x.producto&&/^\d{4}-\d{2}-\d{2}$/.test(x.fecha||''));
+  if(!it.length){st.className='status err';st.textContent='No he conseguido leer ninguna fecha. Acerca más la cámara a la fecha, con buena luz.';return}
+  if(ctx.modo==='ficha'){$('#edCad').value=it[0].fecha;st.className='status';st.textContent=`Fecha leída: ${it[0].fecha.split('-').reverse().join('/')}. Pulsa «Guardar cambios».`;return}
+  lsScan=it;if($('#lsheet').hidden){lsLugar=lsLugar||'nevera';$('#lsheet').hidden=false;document.body.style.overflow='hidden'}pintaLugar();
+};
+
+/* ---------- recetas para cuidarte ---------- */
+const OBJETIVOS=['Bajar el colesterol','Perder peso','Sin gluten','Tensión arterial','Controlar el azúcar','Sin lactosa','Vegetariana','Digestiones ligeras','Más proteína'];
+function pintaObjetivos(){$('#objetivos').innerHTML=OBJETIVOS.map(o=>`<button type="button" class="chip" data-obj="${esc(o)}" aria-pressed="${salObj.includes(o)}">${salObj.includes(o)?'✓ ':''}${esc(o)}</button>`).join('')}
+$('#objetivos').addEventListener('click',e=>{const b=e.target.closest('[data-obj]');if(!b)return;const o=b.dataset.obj,i=salObj.indexOf(o);if(i>=0)salObj.splice(i,1);else salObj.push(o);pintaObjetivos()});
+pintaObjetivos();
+$('#bSal').onclick=async()=>{
+  if(!salObj.length){$('#stSal').className='status err';$('#stSal').textContent='Elige al menos un objetivo.';return}
+  if(!perfilCompleto()){toast('Primero añade tus utensilios en Mi cocina');go('cocina');return}
+  const obj=salObj.join(', '),tengo=$('#salTengo').checked;
+  const r=await ask(`Eres un cocinero de casa español con formación en nutrición. Propón 4 recetas variadas y apetecibles adecuadas para este objetivo: ${obj}.
+${contexto()}
+REGLAS: solo con el equipamiento disponible; respeta las restricciones; recetas reales de cocina casera, nada de dietas extremas. ${tengo?'Usa sobre todo lo que tiene en casa; en "faltan" pon solo lo imprescindible.':'Puedes usar ingredientes que no tenga; ponlos en "faltan".'} Ten en cuenta pautas generales reconocidas para ese objetivo (por ejemplo, menos grasas saturadas para el colesterol, menos sal para la tensión, sin trazas de gluten si es sin gluten). En "motivo" explica en muy pocas palabras por qué ayuda (p. ej. "Rica en fibra soluble", "Baja en sal").
+Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetecible","motivo":"","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"faltan":[{"nombre":"","cantidad":""}]}]}`,{statusEl:$('#stSal'),stopBtn:$('#sSal'),btn:$('#bSal'),msg:'Preparando recetas para cuidarte…'});
+  if(!r)return;sals=(r.recetas||[]).filter(x=>x&&x.titulo).map(x=>Object.assign(x,{objetivo:obj}));for(const k in cacheDet)if(k[0]==='h')delete cacheDet[k];
+  $('#sals').innerHTML=sals.length?sals.map((x,i)=>tarjeta(x,i,'h')).join(''):'<p class="hint">No han salido recetas. Vuelve a intentarlo.</p>';
+  $('#bSal').textContent='Otras recetas';
+};
 
 /* ---------- Claude ---------- */
 async function prep(f){
@@ -787,7 +863,7 @@ Aprovecha primero lo perecedero y lo que caduca antes. Responde solo con JSON:
 {"recetas":[{"titulo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"usa":["tomate","huevo"],"faltan":[{"nombre":"nata para cocinar","cantidad":"200 ml"}]}]}`,{statusEl:$('#stRec'),stopBtn:$('#sRec'),btn:$('#bRec'),msg:'Pensando recetas para tu cocina…'});
   if(!r)return;props=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();
 };
-function tarjeta(x,i,pre){const f=(x.faltan||[]).filter(y=>y&&y.nombre),ver=pre==='p'?'ver':'vs',fc=pre==='p'?'fc':'fcs';return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb">${x.motivo?`<span class="motivo">${esc(x.motivo)}</span>`:''}<h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-${ver}="${i}">Ver receta completa</button>${f.length?`<button data-${fc}="${i}">Añadir a la compra</button>`:''}</div></div></article>`}
+function tarjeta(x,i,pre){const f=(x.faltan||[]).filter(y=>y&&y.nombre),ver={p:'ver',s:'vs',h:'vh'}[pre],fc={p:'fc',s:'fcs',h:'fch'}[pre];return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb">${x.motivo?`<span class="motivo">${esc(x.motivo)}</span>`:''}<h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-${ver}="${i}">Ver receta completa</button>${f.length?`<button data-${fc}="${i}">Añadir a la compra</button>`:''}</div></div></article>`}
 function pintarProps(){
   $('#props').innerHTML=props.length?`<h2 style="font-size:24px;margin:6px 0 12px">Puedes hacer</h2>`+props.map((x,i)=>tarjeta(x,i,'p')).join(''):'<p class="hint">No salieron recetas. Prueba con otra opción o más ingredientes.</p>';
   $('#props').scrollIntoView({behavior:'smooth',block:'start'});
@@ -798,7 +874,7 @@ async function verDetalle(p,key,ui){
   if(!p)return;if(cacheDet[key]){abrir(cacheDet[key]);return}
   const r=await ask(`Eres un cocinero de casa español. Escribe la receta COMPLETA, de principio a fin, de "${p.titulo}" (${p.descripcion}).
 ${contexto()}
-${(p.faltan||[]).length?`Ingredientes que la persona comprará: ${p.faltan.map(y=>y.nombre).join(', ')}.`:'No hay que comprar nada: usa solo lo que tiene y los básicos.'}
+${p.objetivo?`OBJETIVO DE SALUD: ${p.objetivo}. Ajusta ingredientes, cantidades y técnica a ese objetivo, y añade en "consejos" uno que explique por qué ayuda.\n`:''}${(p.faltan||[]).length?`Ingredientes que la persona comprará: ${p.faltan.map(y=>y.nombre).join(', ')}.`:'No hay que comprar nada: usa solo lo que tiene y los básicos.'}
 REGLAS: usa SOLO el equipamiento disponible y di en cada paso qué utensilio se usa, con temperatura, potencia o fuego (bajo/medio/alto) cuando proceda. Cantidades exactas para ${p.raciones||S.cocina.perfil.comensales} raciones, en g, ml, unidades o cucharadas. Pasos claros y ordenados desde sacar los ingredientes hasta emplatar, con el tiempo de cada uno. Respeta las restricciones y ten en cuenta sus gustos. Marca "falta": true en los ingredientes que haya que comprar.
 Responde solo con JSON:
 {"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén 28 cm"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":""}`,{statusEl:ui.st,stopBtn:ui.stop,btn:ui.btn,msg:`Escribiendo la receta de ${p.titulo}…`,maxTokens:5000});
@@ -922,7 +998,12 @@ $('#fPapel').onchange=async()=>{
   mostrarPrev(it,'Esto es lo que pone en tu lista');
 };
 $('#limpiar').onclick=()=>{S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');renderCompra()};
-$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}h.forEach(x=>{const n=x.t.replace(/\s*\(.*\)$/,'');addUnique(S.despensa.ingredientes,{nombre:n,cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||'',lugar:lugarDe(n)})});S.compra.items=S.compra.items.filter(x=>!x.hecho);touchDesp();save('compra');save('despensa');render();toast('Pasado a tus ingredientes')};
+$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}h.forEach(x=>{const n=x.t.replace(/\s*\(.*\)$/,'');addUnique(S.despensa.ingredientes,{nombre:n,cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||'',lugar:lugarDe(n)})});S.compra.items=S.compra.items.filter(x=>!x.hecho);touchDesp();save('compra');save('despensa');render();toast('Pasado a tus ingredientes');
+  const nombres=h.map(x=>x.t.replace(/\s*\(.*\)$/,''));
+  $('#comPrev').innerHTML=`<div class="prev"><b>¿Guardamos las fechas de caducidad?</b><p class="hint" style="margin:2px 0 8px">Haz fotos de las fechas de lo que has comprado y te avisaré antes de que caduque.</p><div class="row"><button type="button" class="pri" id="cadCompra" style="display:inline-flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg>Fotos de las fechas</button><button type="button" id="cadNo">Ahora no</button></div></div>`;
+  $('#cadCompra').onclick=()=>{cadCtx={modo:'compra',nombres};$('#comPrev').innerHTML='';$('#fCad').click()};
+  $('#cadNo').onclick=()=>{$('#comPrev').innerHTML=''};
+};
 $('#copiar').onclick=async()=>{const t=S.compra.items.filter(x=>!x.hecho).map(x=>'• '+x.t).join('\n');if(!t){toast('No hay nada pendiente');return}try{await navigator.clipboard.writeText('Lista de la compra\n'+t);toast('Lista copiada')}catch{$('#stCom').textContent=t;toast('Cópiala desde abajo')}};
 
 /* ---------- sugerencias de temporada ---------- */
