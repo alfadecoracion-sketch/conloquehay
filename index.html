@@ -78,6 +78,15 @@ main{padding-top:16px!important}
 .lshd{display:flex;align-items:center;gap:10px;margin-bottom:6px}.lshd svg{width:44px;height:44px;display:block}.lshd h2{flex:1;font-size:22px}
 .lshd button{width:44px;height:44px;padding:0;font-size:26px;line-height:1;border:0;background:var(--bg)}
 .tabs2{display:inline-flex;background:var(--bg);border-radius:999px;padding:4px;gap:4px;margin:4px 0 6px}.tabs2 button{border:0;min-height:38px;padding:4px 16px;background:none}.tabs2 button.on{background:var(--tom);color:#fff}
+.chip .cn{border:0;background:none;min-height:30px;padding:0;font:inherit;color:inherit;border-radius:0;text-align:left}
+.chip.cad{border-color:#e3c46a;background:#fff8e1}.chip .cd{font-size:12px;font-weight:700;color:#8a3b00;margin-left:4px}
+.ed{display:grid;gap:12px}.ed .volver{justify-self:start;background:none;border:0;padding:0 4px;color:var(--tom)}
+.ed .g3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.info{background:var(--bg);border-radius:12px;padding:14px}.info h3{font-size:17px;margin:12px 0 6px}.info h3:first-child{margin-top:0}
+.info p{margin:0 0 6px}.info ul{margin:0;padding-left:20px}.info li{margin:3px 0}
+.macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 4px}
+.macros div{background:#fff;border-radius:10px;padding:8px 6px;text-align:center;box-shadow:0 1px 0 #d7dff0}.macros b{display:block;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}.macros span{font-size:12px;color:var(--mute)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:#fff;border:1px solid #c3cee6;border-radius:999px;padding:3px 10px;font-size:14px}
 .chip.falta{background:#fff4cf;border-color:#e3c46a;color:#7a5400}
 .chip>button[data-bas]{min-height:30px!important}.chip .mv{border:0;background:none;min-height:28px;padding:0 4px;color:var(--tom);font-size:13px;font-weight:700}
 .stp{display:flex;align-items:center;gap:8px;flex:1 1 100%;background:#fff;border-radius:10px;padding:6px 8px}.stp span{flex:1}.stp button{width:40px;min-height:40px;padding:0;font-size:20px;background:var(--oliS);border:0}.stp b{min-width:22px;text-align:center}
@@ -398,7 +407,7 @@ const S={cocina:{perfil:{nombre:'',comensales:2,nivel:'medio',restricciones:'',g
 const SB_URL='https://brfimhrabwvfiyekuias.supabase.co',SB_KEY='sb_publishable_oRp7penCwAMdX0aPCiNRaw_HPY61Zrj';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const lim={images:{maxCount:6}};
-let uid=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
+let uid=null,lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const NIV={principiante:'Principiante',medio:'Me defiendo',avanzado:'Avanzado'};
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.6 7.4 4 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3 0 5.4 2.9 4 6.3C19 15.6 12 20 12 20z"/></svg>';
@@ -614,10 +623,53 @@ $('#fIng').onsubmit=e=>{e.preventDefault();const v=$('#iIng').value.trim();if(!v
 
 /* ---------- frigorífico, despensa y esenciales ---------- */
 const ICO={nevera:$('.lugar.nev svg').outerHTML,despensa:$('.lugar.alm svg').outerHTML,esenciales:$('.lugar.ese svg').outerHTML};
-function abrirLugar(l){lsLugar=l;if(l==='nevera'&&lsTab!=='congelador')lsTab='nevera';pintaLugar();$('#lsheet').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('#lsCerrar').focus(),50)}
-function cerrarLugar(){$('#lsheet').hidden=true;lsLugar=null;document.body.style.overflow=''}
+function abrirLugar(l){lsLugar=l;lsEdit=null;if(l==='nevera'&&lsTab!=='congelador')lsTab='nevera';pintaLugar();$('#lsheet').hidden=false;document.body.style.overflow='hidden';setTimeout(()=>$('#lsCerrar').focus(),50)}
+function cerrarLugar(){$('#lsheet').hidden=true;lsLugar=null;lsEdit=null;document.body.style.overflow=''}
+function cadTxt(iso){if(!iso)return '';const d=haceDias(iso+'T12:00:00');return d>0?'caducado':d===0?'caduca hoy':d===-1?'caduca mañana':d>=-3?`caduca en ${-d} días`:''}
+function pintaEdicion(){
+  const it=S.despensa.ingredientes[lsEdit];if(!it){lsEdit=null;return false}
+  $('#lsTabs').hidden=true;$('#lsForm').hidden=true;$('#lsHint').textContent='';$('#lsExtra').innerHTML='';
+  const l=lugarOf(it);
+  $('#lsList').innerHTML=`<div class="ed" style="width:100%">
+   <button type="button" class="volver" data-volver>← Volver a la lista</button>
+   <div><label class="f" for="edNom">Nombre</label><input type="text" id="edNom" value="${esc(it.nombre)}"></div>
+   <div class="g3"><div><label class="f" for="edCan">Cantidad</label><input type="text" id="edCan" value="${esc(it.cantidad||'')}" placeholder="p. ej. 2 unidades, 500 g"></div>
+   <div><label class="f" for="edLug">Dónde está</label><select id="edLug"><option value="nevera"${l==='nevera'?' selected':''}>Nevera</option><option value="congelador"${l==='congelador'?' selected':''}>Congelador</option><option value="despensa"${l==='despensa'?' selected':''}>Despensa</option></select></div></div>
+   <div><label class="f" for="edCad">Caduca (opcional)</label><input type="date" id="edCad" value="${esc(it.cad||'')}"></div>
+   <div class="row"><button type="button" class="pri" id="edOk">Guardar cambios</button><button type="button" id="edDel">Quitar de la lista</button></div>
+   <div class="info" id="infoBox">${it.info?pintaInfo(it.info):`<p style="margin:0 0 10px">Calorías, nutrientes, temporada, cómo conservarlo y cómo elegirlo.</p><button type="button" class="pri" id="edInfo">Ver propiedades de ${esc(it.nombre)}</button><p class="status" id="stInfo"></p><button id="sInfo" hidden>Parar</button>`}</div>
+  </div>`;
+  $('#edOk').onclick=()=>{const n=$('#edNom').value.trim();if(!n){$('#edNom').focus();return}
+    if(nt(n)!==nt(it.nombre))delete it.info;
+    it.nombre=n;it.cantidad=$('#edCan').value.trim();it.lugar=$('#edLug').value;it.cad=$('#edCad').value||undefined;
+    touchDesp();save('despensa');lsEdit=null;if(lsLugar==='nevera'&&it.lugar!=='despensa')lsTab=it.lugar;render();toast('Guardado')};
+  $('#edDel').onclick=()=>{S.despensa.ingredientes.splice(lsEdit,1);lsEdit=null;touchDesp();save('despensa');render();toast('Quitado de la lista')};
+  const bi=$('#edInfo');if(bi)bi.onclick=()=>verInfo(it);
+  return true;
+}
+function pintaInfo(f){
+  const m=f.por100g||{},num=v=>v==null||v===''?'—':esc(String(v).replace('.',','));
+  const L=(t,a)=>a&&a.length?`<h3>${t}</h3><ul>${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+  return `<h3>${esc(f.nombre||'')}</h3>${f.resumen?`<p>${esc(f.resumen)}</p>`:''}
+  <h3>Por cada 100 g</h3><div class="macros"><div><b>${num(m.kcal)}</b><span>kcal</span></div><div><b>${num(m.proteinas_g)} g</b><span>proteínas</span></div><div><b>${num(m.hidratos_g)} g</b><span>hidratos</span></div><div><b>${num(m.azucares_g)} g</b><span>azúcares</span></div><div><b>${num(m.grasas_g)} g</b><span>grasas</span></div><div><b>${num(m.fibra_g)} g</b><span>fibra</span></div></div>
+  ${f.destaca&&f.destaca.length?`<h3>Destaca por</h3><div class="tags">${f.destaca.map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}
+  ${L('Propiedades',f.propiedades)}
+  ${f.temporada?`<h3>Temporada</h3><p>${esc(f.temporada)}</p>`:''}
+  ${f.conservar?`<h3>Cómo conservarlo</h3><p>${esc(f.conservar)}</p>`:''}
+  ${f.elegir?`<h3>Cómo elegirlo</h3><p>${esc(f.elegir)}</p>`:''}
+  ${L('Ideas para usarlo',f.ideas)}
+  ${f.precauciones?`<h3>A tener en cuenta</h3><p>${esc(f.precauciones)}</p>`:''}
+  <p class="hint" style="margin:12px 0 0">Valores orientativos generados con IA; pueden variar según la variedad y la marca. No sustituyen el consejo de un profesional de la salud.</p>`;
+}
+async function verInfo(it){
+  const r=await ask(`Eres un experto en nutrición y cocina. Da una ficha breve y fiable del alimento "${it.nombre}" en español de España. Valores por 100 g de producto crudo o tal como se compra (si es un producto elaborado, valores típicos). Si no es un alimento, rellena lo que tenga sentido.
+Responde solo con JSON: {"nombre":"","resumen":"una frase","por100g":{"kcal":0,"proteinas_g":0,"hidratos_g":0,"azucares_g":0,"grasas_g":0,"fibra_g":0},"destaca":["vitamina C","potasio"],"propiedades":["3 o 4 propiedades o beneficios, frases cortas"],"temporada":"meses en que está mejor en España, o 'Todo el año'","conservar":"cómo y cuánto tiempo","elegir":"cómo saber si está bueno al comprarlo","ideas":["3 ideas rápidas de uso"],"precauciones":"alergias, interacciones o avisos relevantes, o vacío"}`,{statusEl:$('#stInfo'),stopBtn:$('#sInfo'),btn:$('#edInfo'),msg:'Buscando sus propiedades…',maxTokens:1500});
+  if(!r)return;it.info=r;save('despensa');const box=$('#infoBox');if(box&&S.despensa.ingredientes[lsEdit]===it){box.innerHTML=pintaInfo(r)}
+}
 function pintaLugar(){
   const L=lsLugar;if(!L)return;
+  $('#lsForm').hidden=false;
+  if(lsEdit!=null){$('#lsIco').innerHTML=ICO[L];$('#lsT').textContent='Editar';if(pintaEdicion())return}
   $('#lsIco').innerHTML=ICO[L];$('#lsT').textContent={nevera:'Frigorífico',despensa:'Despensa',esenciales:'Esenciales'}[L];
   const ing=S.despensa.ingredientes;
   if(L==='esenciales'){
@@ -633,15 +685,15 @@ function pintaLugar(){
     if(L==='nevera'){const nN=ing.filter(x=>lugarOf(x)==='nevera').length,nC=ing.filter(x=>lugarOf(x)==='congelador').length;$('#lsTabs').innerHTML=`<button type="button" data-lt="nevera" class="${tab==='nevera'?'on':''}" aria-pressed="${tab==='nevera'}">Nevera (${nN})</button><button type="button" data-lt="congelador" class="${tab==='congelador'?'on':''}" aria-pressed="${tab==='congelador'}">Congelador (${nC})</button>`}
     const items=ing.map((x,i)=>({x,i})).filter(o=>lugarOf(o.x)===tab);
     const sig={nevera:'congelador',congelador:'despensa',despensa:'nevera'}[tab];
-    $('#lsHint').textContent=items.length?`Toca × para quitar o «→ ${sig}» para cambiarlo de sitio.`:'No hay nada apuntado aquí todavía.';
-    $('#lsList').innerHTML=items.map(o=>`<span class="chip">${esc(o.x.nombre)}${o.x.cantidad?` <small style="color:var(--mute);font-weight:400">${esc(o.x.cantidad)}</small>`:''}<button class="mv" data-mov="${o.i}" aria-label="Mover ${esc(o.x.nombre)} a ${sig}">→ ${sig}</button><button class="x" data-ding="${o.i}" aria-label="Quitar ${esc(o.x.nombre)}">×</button></span>`).join('');
+    $('#lsHint').textContent=items.length?`Toca un producto para editarlo y ver sus propiedades. «→ ${sig}» lo cambia de sitio.`:'No hay nada apuntado aquí todavía.';
+    $('#lsList').innerHTML=items.map(o=>{const ct=cadTxt(o.x.cad);return `<span class="chip${ct?' cad':''}"><button type="button" class="cn" data-edit="${o.i}" aria-label="Editar ${esc(o.x.nombre)}">${esc(o.x.nombre)}${o.x.cantidad?` <small style="color:var(--mute);font-weight:400">${esc(o.x.cantidad)}</small>`:''}${ct?`<span class="cd">· ${ct}</span>`:''}</button><button class="mv" data-mov="${o.i}" aria-label="Mover ${esc(o.x.nombre)} a ${sig}">→ ${sig}</button><button class="x" data-ding="${o.i}" aria-label="Quitar ${esc(o.x.nombre)}">×</button></span>`}).join('');
     $('#lsIn').placeholder=tab==='despensa'?'Añadir, p. ej. lentejas, atún en lata':tab==='congelador'?'Añadir, p. ej. guisantes, merluza':'Añadir, p. ej. 6 huevos, leche';
     $('#lsExtra').innerHTML=`<button type="button" class="ac1" data-fotos-de="${tab}" style="display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:8px 16px">${'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>'}Fotos ${tab==='despensa'?'de la despensa':tab==='congelador'?'del congelador':'de la nevera'}</button>`;
   }
 }
 $('#lsCerrar').onclick=cerrarLugar;
-$('#lsheet').addEventListener('click',e=>{if(e.target===$('#lsheet'))cerrarLugar();const f=e.target.closest('[data-fotos-de]');if(f){const t=f.dataset.fotosDe;cerrarLugar();abrirPanel('fotos',t)}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lsheet').hidden)cerrarLugar()});
+$('#lsheet').addEventListener('click',e=>{if(e.target===$('#lsheet'))cerrarLugar();const ed=e.target.closest('[data-edit]');if(ed){lsEdit=+ed.dataset.edit;pintaLugar();$('#lsheet .lsbox').scrollTop=0;return}if(e.target.closest('[data-volver]')){lsEdit=null;pintaLugar();return}const f=e.target.closest('[data-fotos-de]');if(f){const t=f.dataset.fotosDe;cerrarLugar();abrirPanel('fotos',t)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#lsheet').hidden){if(lsEdit!=null){lsEdit=null;pintaLugar()}else cerrarLugar()}});
 $('#lsForm').onsubmit=e=>{e.preventDefault();const v=$('#lsIn').value.trim();if(!v)return;const parts=v.split(/[,;\n]+/).map(s=>s.trim()).filter(Boolean);
   if(lsLugar==='esenciales'){parts.forEach(s=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(s)))S.cocina.basicos.push(s)});save('cocina')}
   else{const tab=lsLugar==='nevera'?lsTab:'despensa';parts.forEach(s=>addUnique(S.despensa.ingredientes,{nombre:s,cantidad:'',lugar:tab}));touchDesp();save('despensa')}
@@ -711,7 +763,7 @@ $('#bAl').onclick=async()=>{
 $$('#modo button').forEach(b=>b.onclick=()=>{modo=b.dataset.m;$$('#modo button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})});
 function contexto(){
   const c=S.cocina,p=c.perfil,ing=S.despensa.ingredientes;
-  const zona=z=>ing.filter(x=>lugarOf(x)===z).map(x=>x.nombre+(x.cantidad?` (${x.cantidad})`:'')).join('; ')||'nada';
+  const zona=z=>ing.filter(x=>lugarOf(x)===z).map(x=>x.nombre+(x.cantidad?` (${x.cantidad})`:'')+(x.cad?` [caduca ${x.cad}]`:'')).join('; ')||'nada';
   const tengo=c.basicos.filter(b=>!c.basicosOff.includes(b)),falta=c.basicos.filter(b=>c.basicosOff.includes(b));
   const R=S.recetario.recetas,b=R.filter(x=>x.fav||(x.nota||0)>=4).map(x=>x.titulo).slice(0,12),m=R.filter(x=>x.nota&&x.nota<=2).map(x=>x.titulo).slice(0,8);
   return `PERFIL: ${p.comensales} comensales; nivel ${p.nivel}; restricciones: ${p.restricciones||'ninguna'}.
@@ -731,7 +783,7 @@ $('#bRec').onclick=async()=>{
 ${contexto()}
 REGLAS: cada receta debe poder hacerse SOLO con el equipamiento disponible (si no hay horno, nada de horno, etc.). Respeta las restricciones. ${reglaModo}
 Tipo de plato: ${tipo==='Todos'?'cualquiera':tipo}. ${tiempo?`Tiempo total máximo: ${tiempo} minutos.`:''} ${dific!=='Todas'?`Dificultad: ${dific}.`:''} ${extra?`Petición: ${extra}.`:''}
-Aprovecha primero lo perecedero. Responde solo con JSON:
+Aprovecha primero lo perecedero y lo que caduca antes. Responde solo con JSON:
 {"recetas":[{"titulo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"usa":["tomate","huevo"],"faltan":[{"nombre":"nata para cocinar","cantidad":"200 ml"}]}]}`,{statusEl:$('#stRec'),stopBtn:$('#sRec'),btn:$('#bRec'),msg:'Pensando recetas para tu cocina…'});
   if(!r)return;props=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();
 };
