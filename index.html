@@ -27,6 +27,9 @@ button{cursor:pointer;min-height:44px;border-radius:999px;border:1px solid var(-
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--saf);outline-offset:2px}
 button.pri{background:var(--tom);border-color:var(--tom);color:#fff}button.oli{background:var(--saf);border-color:var(--saf);color:var(--navy)}
 button:disabled{opacity:.5;cursor:default}
+button.lnk{background:none;border:0;padding:6px 4px;min-height:44px;color:var(--navy);text-decoration:underline;font-weight:600}
+button.dan{background:#fff;border-color:var(--tom);color:var(--tom)}button.dan.on{background:var(--tom);color:#fff}
+.cuenta details{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.cuenta summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 12px;background:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -178,7 +181,9 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
    <p class="hint" id="passHint" hidden>Mínimo 8 caracteres.</p>
    <button class="pri" id="bAuth" style="width:100%;margin-top:16px">Entrar</button>
   </form>
+  <p style="text-align:center;margin:6px 0 0" id="olvidoBox"><button type="button" class="lnk" id="olvido">¿Has olvidado la contraseña?</button></p>
   <p class="status" id="stAuth"></p>
+  <p class="hint" id="borrarHint" hidden>Para borrar tu cuenta, entra primero con tu correo y contraseña. Te llevaremos directamente a la opción de borrarla.</p>
  </div>
  <p class="hint" style="text-align:center">App de prueba privada. Tus datos solo los ves tú.</p>
 </section>
@@ -304,7 +309,22 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card"><h2>Invita a tu familia y amigos</h2><p class="hint">Les llega el enlace de la app y el código para crear su cuenta.</p>
   <div class="row"><a id="invWa" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:700;text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2z"/></svg>Enviar por WhatsApp</a><button id="invMas" hidden>Otras apps</button><button id="invCopiar">Copiar mensaje</button></div>
   <p class="status" id="stInv"></p></div>
- <div class="card"><h2>Tu cuenta</h2><button id="salir">Cerrar sesión</button></div>
+ <div class="card cuenta" id="cuentaCard"><h2>Tu cuenta</h2>
+  <form id="fPass">
+   <label class="f" for="nPass">Cambiar la contraseña</label>
+   <input type="password" id="nPass" autocomplete="new-password" minlength="8" placeholder="Nueva contraseña (mínimo 8 caracteres)" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+   <div class="row" style="margin-top:10px"><button class="oli" id="bPass">Guardar contraseña</button></div>
+   <p class="status" id="stPass"></p>
+  </form>
+  <div class="row"><button id="salir">Cerrar sesión</button></div>
+  <details id="borrarBox"><summary>Borrar mi cuenta</summary>
+   <p class="hint">Se borran para siempre tu cuenta, tu cocina, tu despensa, tu lista de la compra y tu recetario. No se puede deshacer.</p>
+   <label class="f" for="confBorrar">Para confirmar, escribe BORRAR</label>
+   <input type="text" id="confBorrar" autocomplete="off" autocapitalize="characters" style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)">
+   <div class="row" style="margin-top:10px"><button class="dan" id="bBorrar" disabled>Borrar mi cuenta para siempre</button></div>
+   <p class="status" id="stBorrar"></p>
+  </details>
+ </div>
 </section>
 
 <!-- ============ TIENDAS ============ -->
@@ -430,6 +450,7 @@ const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 const queue={};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+function ev(tipo,datos){if(!uid)return;try{sb.from('events').insert({tipo,datos:datos||{}}).then(()=>{},()=>{})}catch(e){}}
 function save(k){
   const body=JSON.parse(JSON.stringify(S[k]));
   queue[k]=(queue[k]||Promise.resolve()).then(async()=>{
@@ -751,7 +772,7 @@ Para cada producto en el que se lea una fecha, indica el producto y la fecha en 
 ${cand.length?`Productos que la persona tiene apuntados: ${cand.join('; ')}. Si un producto de la foto es uno de estos, usa EXACTAMENTE ese nombre.`:''}
 Indica también dónde se guarda: "nevera", "congelador" o "despensa".
 Responde solo con JSON: {"items":[{"producto":"yogur natural","fecha":"2026-12-15","tipo":"caducidad|consumo preferente","lugar":"nevera"}]}`,{files:f.slice(0,6),statusEl:st,stopBtn:$('#sCad'),btn:$('#bCad'),msg:'Leyendo las fechas…'});
-  if(!r)return;const it=(r.items||[]).filter(x=>x&&x.producto&&/^\d{4}-\d{2}-\d{2}$/.test(x.fecha||''));
+  if(!r)return;const it=(r.items||[]).filter(x=>x&&x.producto&&/^\d{4}-\d{2}-\d{2}$/.test(x.fecha||''));ev('foto_caducidad',{n:it.length});
   if(!it.length){st.className='status err';st.textContent='No he conseguido leer ninguna fecha. Acerca más la cámara a la fecha, con buena luz.';return}
   if(ctx.modo==='ficha'){$('#edCad').value=it[0].fecha;st.className='status';st.textContent=`Fecha leída: ${it[0].fecha.split('-').reverse().join('/')}. Pulsa «Guardar cambios».`;return}
   lsScan=it;if($('#lsheet').hidden){lsLugar=lsLugar||'nevera';$('#lsheet').hidden=false;document.body.style.overflow='hidden'}pintaLugar();
@@ -770,7 +791,7 @@ $('#bSal').onclick=async()=>{
 ${contexto()}
 REGLAS: solo con el equipamiento disponible; respeta las restricciones; recetas reales de cocina casera, nada de dietas extremas. ${tengo?'Usa sobre todo lo que tiene en casa; en "faltan" pon solo lo imprescindible.':'Puedes usar ingredientes que no tenga; ponlos en "faltan".'} Ten en cuenta pautas generales reconocidas para ese objetivo (por ejemplo, menos grasas saturadas para el colesterol, menos sal para la tensión, sin trazas de gluten si es sin gluten). En "motivo" explica en muy pocas palabras por qué ayuda (p. ej. "Rica en fibra soluble", "Baja en sal").
 Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetecible","motivo":"","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"faltan":[{"nombre":"","cantidad":""}]}]}`,{statusEl:$('#stSal'),stopBtn:$('#sSal'),btn:$('#bSal'),msg:'Preparando recetas para cuidarte…'});
-  if(!r)return;sals=(r.recetas||[]).filter(x=>x&&x.titulo).map(x=>Object.assign(x,{objetivo:obj}));for(const k in cacheDet)if(k[0]==='h')delete cacheDet[k];
+  if(!r)return;ev('recetas_cuidarte');sals=(r.recetas||[]).filter(x=>x&&x.titulo).map(x=>Object.assign(x,{objetivo:obj}));for(const k in cacheDet)if(k[0]==='h')delete cacheDet[k];
   $('#sals').innerHTML=sals.length?sals.map((x,i)=>tarjeta(x,i,'h')).join(''):'<p class="hint">No han salido recetas. Vuelve a intentarlo.</p>';
   $('#bSal').textContent='Otras recetas';
 };
@@ -819,6 +840,7 @@ $('#bEq').onclick=async()=>{
   const r=await ask(`Eres un asistente de cocina. Las fotos muestran la cocina de una persona: electrodomésticos, menaje y utensilios. Enumera cada elemento de cocina útil para cocinar que se vea con claridad (fuegos/placa y su tipo, horno, microondas, robots, batidoras, sartenes, ollas, cazos, moldes, bandejas, utensilios relevantes). Nombres en español de España, concretos (incluye tamaño o tipo si se aprecia, p. ej. "Sartén antiadherente 28 cm"). No inventes nada que no se vea. Responde solo con JSON: {"items":[{"nombre":"Horno eléctrico"}]}`,{files:fotosEq.get(),statusEl:$('#stEq'),stopBtn:$('#sEq'),btn:$('#bEq'),msg:'Mirando tus fotos… puede tardar medio minuto.'});
   if(!r)return;candEq=(r.items||[]).map(x=>String(x.nombre||'').trim()).filter(Boolean);
   if(!candEq.length){$('#stEq').textContent='No he reconocido utensilios. Prueba con otra foto o añádelos a mano.';return}
+  ev('fotos_utensilios',{n:candEq.length});
   $('#detEq').innerHTML=`<p class="hint">He visto esto. Desmarca lo que no sea tuyo y guarda:</p><div class="chips">${candEq.map((n,i)=>`<label class="chip on"><input type="checkbox" checked data-cq="${i}" style="accent-color:var(--oli)"> ${esc(n)}</label>`).join('')}</div><div class="row" style="margin-top:10px"><button class="oli" id="gEq">Guardar en mi cocina</button></div>`;
   $('#gEq').onclick=()=>{$$('[data-cq]').forEach(c=>{if(c.checked)addUnique(S.cocina.equipos,{nombre:candEq[+c.dataset.cq],n:1})});save('cocina');$('#detEq').innerHTML='';fotosEq.clear();render();toast('Guardado en tu cocina')};
 };
@@ -832,7 +854,7 @@ $('#bAl').onclick=async()=>{
   if($('#susti').checked)S.despensa.ingredientes=[];
   it.forEach(x=>{const n=String(x.nombre).trim(),l=['nevera','congelador','despensa'].includes(x.lugar)?x.lugar:(fotoLugar||lugarDe(n));addUnique(S.despensa.ingredientes,{nombre:n,cantidad:String(x.cantidad||'').trim(),lugar:l})});
   $('#susti').checked=false;touchDesp();save('despensa');fotosAl.clear();abrirPanel(null);render();
-  $('#stAl').textContent=`He apuntado ${it.length} alimentos. Revisa la lista y quita lo que no sea.`;
+  ev('fotos_alimentos',{n:it.length});$('#stAl').textContent=`He apuntado ${it.length} alimentos. Revisa la lista y quita lo que no sea.`;
 };
 
 /* recetas */
@@ -861,7 +883,7 @@ REGLAS: cada receta debe poder hacerse SOLO con el equipamiento disponible (si n
 Tipo de plato: ${tipo==='Todos'?'cualquiera':tipo}. ${tiempo?`Tiempo total máximo: ${tiempo} minutos.`:''} ${dific!=='Todas'?`Dificultad: ${dific}.`:''} ${extra?`Petición: ${extra}.`:''}
 Aprovecha primero lo perecedero y lo que caduca antes. Responde solo con JSON:
 {"recetas":[{"titulo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"usa":["tomate","huevo"],"faltan":[{"nombre":"nata para cocinar","cantidad":"200 ml"}]}]}`,{statusEl:$('#stRec'),stopBtn:$('#sRec'),btn:$('#bRec'),msg:'Pensando recetas para tu cocina…'});
-  if(!r)return;props=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();
+  if(!r)return;props=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();ev('recetas_pedidas',{modo,n:props.length});
 };
 function tarjeta(x,i,pre){const f=(x.faltan||[]).filter(y=>y&&y.nombre),ver={p:'ver',s:'vs',h:'vh'}[pre],fc={p:'fc',s:'fcs',h:'fch'}[pre];return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb">${x.motivo?`<span class="motivo">${esc(x.motivo)}</span>`:''}<h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-${ver}="${i}">Ver receta completa</button>${f.length?`<button data-${fc}="${i}">Añadir a la compra</button>`:''}</div></div></article>`}
 function pintarProps(){
@@ -878,7 +900,7 @@ ${p.objetivo?`OBJETIVO DE SALUD: ${p.objetivo}. Ajusta ingredientes, cantidades 
 REGLAS: usa SOLO el equipamiento disponible y di en cada paso qué utensilio se usa, con temperatura, potencia o fuego (bajo/medio/alto) cuando proceda. Cantidades exactas para ${p.raciones||S.cocina.perfil.comensales} raciones, en g, ml, unidades o cucharadas. Pasos claros y ordenados desde sacar los ingredientes hasta emplatar, con el tiempo de cada uno. Respeta las restricciones y ten en cuenta sus gustos. Marca "falta": true en los ingredientes que haya que comprar.
 Responde solo con JSON:
 {"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén 28 cm"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":""}`,{statusEl:ui.st,stopBtn:ui.stop,btn:ui.btn,msg:`Escribiendo la receta de ${p.titulo}…`,maxTokens:5000});
-  if(!r||!r.titulo)return;r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));cacheDet[key]=r;abrir(r);
+  if(!r||!r.titulo)return;r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));cacheDet[key]=r;abrir(r);ev('receta_vista',{titulo:String(r.titulo).slice(0,80),origen:key[0]});
 }
 function pintaShVal(){
   const box=$('#shVal');if(!box||!detalle)return;const i=recIdx(detalle);
@@ -908,7 +930,7 @@ function abrir(r){
 let FIN=null;
 const nt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
 const casa=(a,b)=>{a=nt(a);b=nt(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
-function marcarHecha(r){if(hechaEn===r)return;hechaEn=r;const x=alRecetario(r);x.hechas=(x.hechas||0)+1;x.ultima=new Date().toISOString();save('recetario');renderRecetario();pintaShVal()}
+function marcarHecha(r){if(hechaEn===r)return;hechaEn=r;ev('receta_terminada',{titulo:String(r.titulo||'').slice(0,80)});const x=alRecetario(r);x.hechas=(x.hechas||0)+1;x.ultima=new Date().toISOString();save('recetario');renderRecetario();pintaShVal()}
 function pintaFin(r,ir){
   if(!FIN)FIN=(r.ingredientes||[]).filter(x=>x&&x.nombre).map(x=>{const bas=S.cocina.basicos.some(b=>casa(b,x.nombre))&&S.despensa.ingredientes.findIndex(d=>casa(d.nombre,x.nombre))<0,idx=S.despensa.ingredientes.findIndex(d=>casa(d.nombre,x.nombre));return {nombre:String(x.nombre),cantidad:String(x.cantidad||''),bas,idx,acabo:!bas,compra:!bas}});
   const box=$('#finBox');
@@ -1014,14 +1036,14 @@ $('#bSug').onclick=async()=>{
 ${contexto()}
 REGLAS: solo con el equipamiento disponible; respeta las restricciones; no repitas recetas que ya le encantan. En "motivo" explica en muy pocas palabras por qué la propones (p. ej. "De temporada: alcachofa", "Para Nochebuena", "Te gustan los guisos"). En "faltan" pon lo que tendría que comprar porque no está en su despensa ni en sus básicos.
 Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetecible","motivo":"","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"faltan":[{"nombre":"","cantidad":""}]}]}`,{statusEl:$('#stSug'),stopBtn:$('#sSug'),btn:$('#bSug'),msg:'Buscando ideas de temporada…'});
-  if(!r)return;sugs=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='s')delete cacheDet[k];
+  if(!r)return;ev('sugerencias_temporada');sugs=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='s')delete cacheDet[k];
   $('#sugs').innerHTML=sugs.length?sugs.map((x,i)=>tarjeta(x,i,'s')).join(''):'<p class="hint">No han salido sugerencias. Vuelve a intentarlo.</p>';
   $('#bSug').textContent='Otras sugerencias';
 };
 
 /* ---------- acceso ---------- */
 let authModo='in';
-$$('#authSeg button').forEach(b=>b.onclick=()=>{authModo=b.dataset.a;$$('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));$('#soloUp').hidden=authModo!=='up';$('#passHint').hidden=authModo!=='up';$('#bAuth').textContent=authModo==='up'?'Crear cuenta':'Entrar';$('#aPass').autocomplete=authModo==='up'?'new-password':'current-password';$('#stAuth').textContent=''});
+$$('#authSeg button').forEach(b=>b.onclick=()=>{authModo=b.dataset.a;$$('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));$('#soloUp').hidden=authModo!=='up';$('#passHint').hidden=authModo!=='up';$('#bAuth').textContent=authModo==='up'?'Crear cuenta':'Entrar';$('#aPass').autocomplete=authModo==='up'?'new-password':'current-password';$('#olvidoBox').hidden=authModo==='up';$('#stAuth').textContent=''});
 $('#fAuth').onsubmit=async e=>{
   e.preventDefault();const st=$('#stAuth'),btn=$('#bAuth');st.className='status';
   const email=$('#aMail').value.trim(),password=$('#aPass').value;
@@ -1041,6 +1063,38 @@ $('#fAuth').onsubmit=async e=>{
   finally{btn.disabled=false}
 };
 $('#salir').onclick=()=>sb.auth.signOut();
+let recuperando=false;
+$('#borrarHint').hidden=location.hash!=='#borrar-cuenta';
+$('#olvido').onclick=async()=>{
+  const st=$('#stAuth'),email=$('#aMail').value.trim();st.className='status';
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){st.className='status err';st.textContent='Escribe arriba tu correo y vuelve a pulsar «¿Has olvidado la contraseña?».';$('#aMail').focus();return}
+  $('#olvido').disabled=true;st.textContent='Enviando el correo…';
+  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:appUrl()});
+  $('#olvido').disabled=false;
+  if(error){st.className='status err';st.textContent=/rate|429/i.test(error.message+(error.status||''))?'Se han pedido demasiados correos. Prueba dentro de un rato.':'Ahora mismo no se puede enviar el correo de recuperación. Pide ayuda a quien te invitó.';return}
+  st.textContent='Si hay una cuenta con ese correo, te llegará un mensaje con un enlace para poner una contraseña nueva. Mira también en la carpeta de spam.';
+};
+$('#fPass').onsubmit=async e=>{
+  e.preventDefault();const st=$('#stPass'),p=$('#nPass').value;st.className='status';
+  if(p.length<8){st.className='status err';st.textContent='La contraseña debe tener al menos 8 caracteres.';return}
+  $('#bPass').disabled=true;st.textContent='Guardando…';
+  const {error}=await sb.auth.updateUser({password:p});
+  $('#bPass').disabled=false;
+  if(error){st.className='status err';st.textContent=/different|same/i.test(error.message)?'Esa ya es tu contraseña. Elige otra.':'No se pudo cambiar. Si hace mucho que entraste, cierra sesión y vuelve a entrar.';return}
+  $('#nPass').value='';st.textContent='Contraseña cambiada.';toast('Contraseña cambiada');
+};
+$('#confBorrar').oninput=()=>{const ok=$('#confBorrar').value.trim().toUpperCase()==='BORRAR';$('#bBorrar').disabled=!ok;$('#bBorrar').classList.toggle('on',ok)};
+$('#bBorrar').onclick=async()=>{
+  const st=$('#stBorrar');st.className='status';$('#bBorrar').disabled=true;st.textContent='Borrando tu cuenta…';
+  try{
+    const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error();
+    const r=await fetch(SB_URL+'/functions/v1/borrar-cuenta',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:'{}'});
+    if(!r.ok)throw new Error();
+    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}
+    await sb.auth.signOut();history.replaceState(null,'',location.pathname);
+    $('#stAuth').className='status';$('#stAuth').textContent='Tu cuenta y todos tus datos se han borrado.';$('#borrarHint').hidden=true;
+  }catch(err){st.className='status err';st.textContent='No se pudo borrar la cuenta. Revisa la conexión y vuelve a intentarlo.';$('#bBorrar').disabled=false}
+};
 let invCodigo=null;
 const appUrl=()=>location.origin+location.pathname;
 async function invTexto(){
@@ -1068,11 +1122,14 @@ async function cargar(user){
   render();
   if(!S.cocina.equipos.length)$('#masFotos').open=true;
   if(!S.despensa.ingredientes.length)abrirPanel('fotos');
+  try{const k='clqh_abrir_'+uid,hoy=new Date().toISOString().slice(0,10);if(localStorage.getItem(k)!==hoy){localStorage.setItem(k,hoy);ev('abrir')}}catch(e){ev('abrir')}
   const h=location.hash.slice(1);
+  if(h==='borrar-cuenta'||recuperando){go('perfil');if(recuperando){recuperando=false;$('#nPass').focus();toast('Escribe tu nueva contraseña')}else{$('#borrarBox').open=true;$('#borrarBox').scrollIntoView({block:'center'})}return}
   go(['cocinar','cocina','compra','tiendas','recetario','perfil'].includes(h)?h:(perfilCompleto()?'cocinar':'cocina'));
 }
 let cargado=null;
-sb.auth.onAuthStateChange((ev,session)=>{
+sb.auth.onAuthStateChange((evt,session)=>{
+  if(evt==='PASSWORD_RECOVERY'){recuperando=true;if(uid){recuperando=false;go('perfil');$('#nPass').focus();toast('Escribe tu nueva contraseña')}}
   const u=session&&session.user;
   if(u&&cargado!==u.id){cargado=u.id;setTimeout(()=>cargar(u),0)}
   if(!u){cargado=null;uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
