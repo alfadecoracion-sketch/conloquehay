@@ -1,0 +1,35 @@
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, 'Content-Type': 'application/json' } });
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (req.method !== 'POST') return json({ error: 'metodo' }, 405);
+  let body: any;
+  try { body = await req.json(); } catch { return json({ error: 'Datos no válidos' }, 400); }
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  const nombre = String(body.nombre || '').trim().slice(0, 60);
+  const codigo = String(body.codigo || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'El correo no parece válido.' }, 400);
+  if (password.length < 8) return json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
+  if (!codigo) return json({ error: 'Falta el código de invitación.' }, 400);
+
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: ok, error: e1 } = await admin.rpc('consume_invite', { p_code: codigo });
+  if (e1) return json({ error: 'No se pudo comprobar el código.' }, 500);
+  if (!ok) return json({ error: 'El código de invitación no es válido o ya se ha agotado.' }, 403);
+
+  const { error: e2 } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { nombre } });
+  if (e2) {
+    await admin.rpc('refund_invite', { p_code: codigo });
+    const ya = /already|registered|exists/i.test(e2.message);
+    return json({ error: ya ? 'Ya existe una cuenta con ese correo. Entra con tu contraseña.' : 'No se pudo crear la cuenta.' }, ya ? 409 : 500);
+  }
+  return json({ ok: true });
+});
