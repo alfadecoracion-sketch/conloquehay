@@ -245,6 +245,12 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
   <p class="status" id="stRec"></p>
  </div>
  <div id="props"></div>
+ <div class="card" id="menuCard"><h2>Menú de la semana</h2>
+  <p class="hint" id="menuHint">Comida y cena para 7 días, aprovechando primero lo que tienes y lo que caduca antes. Lo que falte va a la compra.</p>
+  <div id="menuBox"></div>
+  <div class="row"><button class="pri" id="bMenu">Hacer el menú de la semana</button><button id="sMenu" hidden>Parar</button></div>
+  <p class="status" id="stMenu" aria-live="polite"></p>
+ </div>
  <p class="facilLnk"><button type="button" class="lnk" id="aFacil">Probar el modo fácil: letra grande y un solo botón</button></p>
 </section>
 
@@ -431,6 +437,12 @@ nav.tabs button.on{color:var(--saf)}
 .voz button{display:inline-flex;align-items:center;gap:6px}
 .voz svg{width:20px;height:20px}
 .pasos li.leyendo{outline:3px solid var(--saf);outline-offset:3px;border-radius:8px}
+.mdia{border-top:1px solid var(--line);padding:10px 0}.mdia:first-child{border-top:0}
+.mdia h3{font-size:17px;margin:0 0 6px;text-transform:capitalize}.mdia.hoy3 h3{color:var(--tom)}.mdia.hoy3 h3::after{content:" · hoy";color:#8a5f00;text-transform:none}
+.mcom{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;align-items:center;padding:4px 0}
+.mcom small{font-size:13px;font-weight:700;color:var(--mute)}.mcom b{display:block;line-height:1.25}.mcom span{font-size:13px;color:var(--mute)}
+.mcom.hecha b{text-decoration:line-through;opacity:.6}
+.mcom button{min-height:40px;padding:6px 14px}
 body.facil{--mute:#2a3a60;--line:#9fb0d3}
 body.facil .hoy{display:block}
 body.facil .facilLnk,body.facil .card.receta,body.facil #props,body.facil nav.tabs [data-go=tiendas]{display:none!important}
@@ -552,7 +564,7 @@ function render(){
   $('#sustiL').hidden=!ing.length;
   $('#sugHint').textContent=`Ideas para ${MESES[new Date().getMonth()]}: platos de temporada, para las fechas que vienen y a tu gusto, pensados para tu cocina.`;
   const pend=S.compra.items.filter(x=>!x.hecho).length;$('#tFalta').textContent=pend?`Te faltan ${pend} ${pend===1?'cosa':'cosas'} de tu lista de la compra. Elige dónde buscarlas: se abre el mapa con lo más cercano a ti.`:'Encuentra dónde comprar lo que te falta. Se abre el mapa con lo más cercano a ti.';
-  renderCompra();renderRecetario();
+  renderCompra();renderRecetario();pintaMenu();
   if(!$('#lsheet').hidden)pintaLugar();
 }
 function renderCompra(){
@@ -968,7 +980,7 @@ function abrir(r){
 let FIN=null;
 const nt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
 const casa=(a,b)=>{a=nt(a);b=nt(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
-function marcarHecha(r){if(hechaEn===r)return;hechaEn=r;ev('receta_terminada',{titulo:String(r.titulo||'').slice(0,80)});const x=alRecetario(r);x.hechas=(x.hechas||0)+1;x.ultima=new Date().toISOString();save('recetario');renderRecetario();pintaShVal()}
+function marcarHecha(r){if(hechaEn===r)return;hechaEn=r;{const mc=menuDe.get(r);if(mc){mc.hecha=true;save('recetario');pintaMenu()}}ev('receta_terminada',{titulo:String(r.titulo||'').slice(0,80)});const x=alRecetario(r);x.hechas=(x.hechas||0)+1;x.ultima=new Date().toISOString();save('recetario');renderRecetario();pintaShVal()}
 function pintaFin(r,ir){
   if(!FIN)FIN=(r.ingredientes||[]).filter(x=>x&&x.nombre).map(x=>{const bas=S.cocina.basicos.some(b=>casa(b,x.nombre))&&S.despensa.ingredientes.findIndex(d=>casa(d.nombre,x.nombre))<0,idx=S.despensa.ingredientes.findIndex(d=>casa(d.nombre,x.nombre));return {nombre:String(x.nombre),cantidad:String(x.cantidad||''),bas,idx,acabo:!bas,compra:!bas}});
   const box=$('#finBox');
@@ -1144,6 +1156,47 @@ $('#invWa').onclick=async e=>{e.preventDefault();const w=window.open('about:blan
 if(navigator.share){$('#invMas').hidden=false;$('#invMas').onclick=async()=>{try{await navigator.share({title:'Con lo que hay',text:await invTexto()})}catch(err){if(err&&err.message==='sin_codigo')invError()}}}
 $('#invCopiar').onclick=async()=>{let t;try{t=await invTexto()}catch{invError();return}try{await navigator.clipboard.writeText(t);toast('Mensaje copiado')}catch{$('#stInv').className='status';$('#stInv').style.whiteSpace='pre-line';$('#stInv').textContent=t}};
 $('#verPass').onclick=()=>{const i=$('#aPass'),v=i.type==='password';i.type=v?'text':'password';const b=$('#verPass');b.setAttribute('aria-pressed',v);b.setAttribute('aria-label',v?'Ocultar contraseña':'Mostrar contraseña');b.querySelector('.tachado').style.display=v?'':'none';i.focus()};
+
+/* ---------- menú de la semana (acción 1.07) ---------- */
+const menuDe=new WeakMap();
+const DIAS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const hoyISO=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function diaDe(ini,i){const d=new Date(ini+'T12:00:00');d.setDate(d.getDate()+i);return d}
+function menuFaltan(){const m=S.recetario.menu;if(!m)return [];const out=[];(m.dias||[]).forEach(d=>['comida','cena'].forEach(k=>{const c=d[k];(c&&c.faltan||[]).forEach(f=>{if(f&&f.nombre&&!out.some(o=>casa(o.nombre,f.nombre)))out.push(f)})}));return out}
+function pintaMenu(){
+  const m=S.recetario.menu,box=$('#menuBox');
+  if(!m||!(m.dias||[]).length){box.innerHTML='';$('#bMenu').textContent='Hacer el menú de la semana';$('#menuHint').hidden=false;return}
+  const hoy=hoyISO();$('#menuHint').hidden=true;$('#bMenu').textContent='Hacer otro menú';
+  const fin=diaDe(m.ini,m.dias.length-1),caducado=hoy>`${fin.getFullYear()}-${String(fin.getMonth()+1).padStart(2,'0')}-${String(fin.getDate()).padStart(2,'0')}`;
+  const falt=menuFaltan();
+  box.innerHTML=(caducado?'<p class="hint">Este menú ya ha terminado. Haz otro con lo que tienes ahora.</p>':'')+m.dias.map((d,i)=>{const f=diaDe(m.ini,i),iso=`${f.getFullYear()}-${String(f.getMonth()+1).padStart(2,'0')}-${String(f.getDate()).padStart(2,'0')}`;if(iso<hoy&&!caducado)return '';
+    return `<div class="mdia${iso===hoy?' hoy3':''}"><h3>${DIAS[f.getDay()]} ${f.getDate()}</h3>${['comida','cena'].map(k=>{const c=d[k];if(!c||!c.titulo)return '';const nf=(c.faltan||[]).length;return `<div class="mcom${c.hecha?' hecha':''}"><small>${k==='comida'?'Comida':'Cena'}</small><div><b>${esc(c.titulo)}</b><span>${esc(c.tiempo_min||'')} min${nf?` · falta ${nf}`:''}</span></div><button type="button" data-mv="${i}" data-mk="${k}">Ver</button></div>`}).join('')}</div>`}).join('')+
+    (falt.length?`<div class="row" style="margin-top:8px"><button type="button" class="oli" id="menuCompra">Añadir lo que falta a la compra (${falt.length})</button></div>`:'<p class="hint" style="margin-top:8px">No hace falta comprar nada para este menú.</p>');
+  const mc=$('#menuCompra');if(mc)mc.onclick=()=>{faltaACompra(falt,'Menú de la semana');ev('menu_compra',{n:falt.length})};
+}
+$('#menuBox').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-mv]');if(!b)return;
+  const m=S.recetario.menu,c=m&&m.dias[+b.dataset.mv]&&m.dias[+b.dataset.mv][b.dataset.mk];if(!c)return;
+  if(c.det){menuDe.set(c.det,c);abrir(c.det);return}
+  const key='m'+b.dataset.mv+b.dataset.mk;
+  await verDetalle(c,key,{st:$('#stMenu'),stop:$('#sMenu'),btn:b});
+  if(cacheDet[key]){c.det=cacheDet[key];menuDe.set(c.det,c);save('recetario')}
+});
+$('#bMenu').onclick=async()=>{
+  if(!perfilCompleto()){toast('Primero dime qué utensilios tienes');go('cocina');return}
+  const p=S.cocina.perfil,facil=document.body.classList.contains('facil')||p.nivel==='principiante';
+  const ini=hoyISO(),dias=[...Array(7)].map((_,i)=>{const d=diaDe(ini,i);return `${DIAS[d.getDay()]} ${d.getDate()}`});
+  const r=await ask(`Eres un cocinero de casa español y planificas la semana de esta persona. Haz un menú de 7 días (${dias.join(', ')}) con COMIDA y CENA cada día.
+${contexto()}
+REGLAS: usa SOLO el equipamiento disponible. Respeta las restricciones y sus gustos. Gasta primero lo que tiene, empezando por lo perecedero y lo que caduca antes; reparte lo que tiene a lo largo de la semana. Lo que haga falta comprar ponlo en "faltan" de esa comida, con cantidad, y procura que sea poco y que se repita entre recetas. Menú equilibrado al estilo mediterráneo: verdura todos los días, legumbres 2 o 3 veces, pescado 2 o 3 veces, carne con moderación; cenas más ligeras que las comidas. Sin repetir plato. Aprovecha sobras (cocinar de más un día para otro) cuando tenga sentido. ${facil?'Todo fácil y de 40 minutos como mucho.':'Entre semana, platos de 40 minutos como mucho.'} Raciones: ${p.comensales}.
+Responde solo con JSON, con 7 elementos en "dias" en ese orden:
+{"dias":[{"comida":{"titulo":"","descripcion":"una frase","tiempo_min":30,"dificultad":"Fácil","raciones":${p.comensales},"utensilios":["Olla"],"usa":["garbanzos"],"faltan":[{"nombre":"","cantidad":""}]},"cena":{"titulo":"","descripcion":"","tiempo_min":20,"dificultad":"Fácil","raciones":${p.comensales},"utensilios":[],"usa":[],"faltan":[]}}]}`,{statusEl:$('#stMenu'),stopBtn:$('#sMenu'),btn:$('#bMenu'),msg:'Preparando tu menú de la semana… tarda un poco',maxTokens:6000});
+  if(!r||!Array.isArray(r.dias)||!r.dias.length)return;
+  for(const k in cacheDet)if(k[0]==='m')delete cacheDet[k];
+  S.recetario.menu={ini,creado:new Date().toISOString(),dias:r.dias.slice(0,7).map(d=>({comida:d&&d.comida||null,cena:d&&d.cena||null}))};
+  save('recetario');pintaMenu();ev('menu_semana',{n:S.recetario.menu.dias.length,faltan:menuFaltan().length});
+  $('#menuCard').scrollIntoView({behavior:'smooth',block:'start'});
+};
 
 /* ---------- modo fácil (acción 0.12) ---------- */
 function setFacil(on,guardar){
