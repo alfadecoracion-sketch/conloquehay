@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
   for (const i of imgs) {
     if (!TIPOS.includes(i?.media_type) || typeof i?.data !== 'string' || i.data.length > 4_000_000) return json({ error: 'Alguna foto no es válida o es demasiado grande.' }, 400);
   }
-  const maxTokens = Math.min(Number(body.max_tokens) || 4000, 8000);
+  const maxTokens = Math.min(Number(body.max_tokens) || 4000, 16000);
 
   const { data: n, error: be } = await admin.rpc('bump_usage', { p_user: u.user.id, p_limit: LIMITE_DIARIO });
   if (be) return json({ error: 'No se pudo registrar el uso.' }, 500);
@@ -40,11 +40,18 @@ Deno.serve(async (req) => {
     ...imgs.map((i: any) => ({ type: 'image', source: { type: 'base64', media_type: i.media_type, data: i.data } })),
     { type: 'text', text: prompt },
   ];
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  // Haiku 5.5 piensa por defecto y ese razonamiento gasta max_tokens: para respuestas JSON largas
+  // (menú semanal, sugerencias) se apaga. Si el modelo no lo acepta, se repite sin ese parámetro.
+  const llamar = (extra: Record<string, unknown>) => fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODELO, max_tokens: maxTokens, messages: [{ role: 'user', content }] }),
+    body: JSON.stringify({ model: MODELO, max_tokens: maxTokens, messages: [{ role: 'user', content }], ...extra }),
   });
+  let r = await llamar({ thinking: { type: 'disabled' } });
+  if (r.status === 400) {
+    console.error('anthropic 400 con thinking disabled', await r.text().catch(() => ''));
+    r = await llamar({});
+  }
   const out = await r.json().catch(() => null);
   if (!r.ok) {
     console.error('anthropic', r.status, JSON.stringify(out));
