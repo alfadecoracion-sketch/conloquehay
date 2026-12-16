@@ -1302,26 +1302,45 @@ async function pantallaOn(){try{if('wakeLock' in navigator&&!wl&&document.visibi
 function pantallaOff(){try{if(wl)wl.release()}catch{}wl=null}
 function estadoM(t,cls){const e=$('#mEst');if(e){e.textContent=t;e.parentElement.className='mEst '+(cls||'')}}
 function tocaM(ver){const b=$('#mToca');if(b)b.hidden=!ver}
+// habla y sigue escuchando a la vez, para poder cortarla con «para», «siguiente», «repite»…
+let dichoM={};
+function cuentaPal(t){const c={};sinTildes(t).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).forEach(w=>{if(w)c[w]=(c[w]||0)+1});return c}
 function hablar(t){
-  pararEscucha();hablandoM=true;estadoM('Hablando…','habla');
-  decir(t,()=>{hablandoM=false;if(manos)setTimeout(escuchar,350)});
+  pararEscucha();hablandoM=true;dichoM=cuentaPal(t);estadoM('Hablando… (di «para» para cortar)','habla');
+  const tok=vozTok+1;
+  decir(t,()=>{if(tok!==vozTok)return;hablandoM=false;if(manos){pararEscucha();setTimeout(escuchar,250)}});// al terminar, escucha desde cero
+  setTimeout(()=>{if(manos&&hablandoM&&tok===vozTok)escuchar()},400);
+}
+// mientras habla: ¿ha dicho la persona una orden? (sin contar las palabras que ha dicho la propia app y el micro ha vuelto a oír)
+const CORTE={para:'parar',parar:'parar',pare:'parar',stop:'parar',basta:'parar',salir:'parar',calla:'calla',callate:'calla',silencio:'calla',espera:'calla',siguiente:'siguiente',sigue:'siguiente',repite:'repite',repitelo:'repite',atras:'atras',anterior:'atras',ingredientes:'ingredientes'};
+function cortarSiOrden(t){
+  const c=cuentaPal(t);let o=null;
+  for(const w in c){if(CORTE[w]&&c[w]>(dichoM[w]||0)){o=CORTE[w];if(o==='parar'||o==='calla')break}}
+  if(!o||actuado)return false;
+  actuado=true;vozTok++;speechSynthesis.cancel();hablandoM=false;
+  if(o==='calla'){pararEscucha();toast('Vale, me callo. Te sigo escuchando');setTimeout(escuchar,250);return true}
+  if(o==='parar'){callar();toast('Cocinar con la voz: apagado');return true}
+  actuado=false;procesarOrden(o);return true;
 }
 function pararEscucha(){clearTimeout(tOido);const r=recM;recM=null;escuchando=false;if(r){r.onend=null;r.onresult=null;r.onerror=null;try{r.abort()}catch{}}}
 function escuchar(){
-  if(!manos||hablandoM||recM||!SR||document.visibilityState!=='visible')return;
+  if(!manos||recM||!SR||document.visibilityState!=='visible')return;
   const r=new SR();recM=r;actuado=false;oidoM='';
   r.lang='es-ES';r.continuous=true;r.interimResults=true;r.maxAlternatives=1;
-  r.onstart=()=>{escuchando=true;tocaM(false);estadoM('Te escucho…','oye')};
+  r.onstart=()=>{escuchando=true;tocaM(false);if(!hablandoM)estadoM('Te escucho…','oye')};
   r.onresult=e=>{
     let t='';for(let i=e.resultIndex;i<e.results.length;i++)t+=e.results[i][0].transcript;
-    oidoM=t.trim();const o=$('#mOido');if(o&&oidoM)o.textContent='He oído: «'+oidoM+'»';
+    oidoM=t.trim();
+    if(hablandoM){cortarSiOrden(oidoM);return}
+    const o=$('#mOido');if(o&&oidoM)o.textContent='He oído: «'+oidoM+'»';
     clearTimeout(tOido);
     const fin=e.results[e.results.length-1].isFinal;
     tOido=setTimeout(()=>procesarOrden(oidoM),fin?50:700);// en iPhone casi nunca llega «final»: esperamos a que se calle
   };
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){fallosM.push(0,0,0,0,0,0)}};
   r.onend=()=>{if(recM!==r)return;recM=null;escuchando=false;
-    if(!manos||hablandoM)return;
+    if(!manos)return;
+    if(hablandoM){setTimeout(escuchar,250);return}
     const ahora=Date.now();fallosM=fallosM.filter(x=>ahora-x<15000);fallosM.push(ahora);
     if(fallosM.length>6){estadoM('He dejado de escuchar','para');tocaM(true);return}
     setTimeout(escuchar,250)};
@@ -1348,12 +1367,12 @@ function procesarOrden(t){
   if(!o){if(t.split(/\s+/).length>5){pararEscucha();escuchar()}return}// borra lo oído para la próxima orden
   actuado=true;
   const p=(detalle&&detalle.pasos)||[];
-  if(o[0]==='parar'){callar();decir('Vale, dejo de escuchar. ¡Que aproveche!');toast('Cocinar con la voz: apagado');return}
+  if(o[0]==='parar'){callar();toast('Cocinar con la voz: apagado');return}
   if(o[0]==='ingredientes'){hablar(textoIngredientes(detalle)+' Di «siguiente» para seguir.');return}
   if(o[0]==='repite'){vozPaso<0?leerReceta():leerPaso(vozPaso);return}
   if(o[0]==='atras'){if(vozPaso<=0)hablar('Ya estás al principio. Di «siguiente» para empezar el primer paso.');else leerPaso(vozPaso-1);return}
   if(o[0]==='paso'){if(o[1]>p.length)hablar(`Esta receta tiene ${p.length} pasos.`);else leerPaso(o[1]-1);return}
-  if(o[0]==='siguiente'){if(vozPaso>=p.length-1)hablar('Ya no hay más pasos. ¡Que aproveche! Di «para» cuando termines, o «repite» para oír el último.');else leerPaso(vozPaso+1);return}
+  if(o[0]==='siguiente'){if(vozPaso>=p.length-1)hablar('Ya no hay más pasos. ¡Que aproveche!');else leerPaso(vozPaso+1);return}
   if(o[0]==='pausaT'){const k=vozPaso>=0&&tkey(detalle,vozPaso),t=k&&T[k];if(t&&t.end){t.left=leftOf(t);t.end=null;pintaTimers();hablar(`Cronómetro en pausa. Quedan ${dTiempo(t.left)}. Di «cronómetro» para seguir.`)}else hablar('No hay ningún cronómetro en marcha en este paso.');return}
   if(o[0]==='tiempo'){
     const k=vozPaso>=0&&tkey(detalle,vozPaso),t=k&&T[k];
@@ -1369,7 +1388,7 @@ function cocinarConVoz(){
   if(!detalle)return;
   try{if(!actx){const AC=window.AudioContext||window.webkitAudioContext;if(AC)actx=new AC()}else if(actx.state==='suspended')actx.resume()}catch{}
   manos=true;vozOn=true;vozPaso=-1;fallosM=[];pintaVoz();pantallaOn();ev('voz_manos',{pasos:(detalle.pasos||[]).length});
-  hablar(`${detalle.titulo}. ${textoIngredientes(detalle)} Cuando estés listo, di «siguiente». También puedes decir «repite», «atrás», «ingredientes», «cronómetro» o «para».`);
+  hablar(`${detalle.titulo}. ${textoIngredientes(detalle)} Cuando estés listo, di «siguiente».`);
 }
 document.addEventListener('visibilitychange',()=>{if(!manos)return;if(document.visibilityState==='visible'){pantallaOn();if(!hablandoM)escuchar()}else pararEscucha()});
 
@@ -1380,7 +1399,7 @@ function pintaVoz(){
     $('#vzLeer').onclick=leerReceta;if(SR)$('#vzManos').onclick=cocinarConVoz;return}
   const n=(detalle.pasos||[]).length;
   const bots=`<div class="voz"><button type="button" id="vzAnt"${vozPaso<=0?' disabled':''}>◀ Anterior</button><button type="button" id="vzRep">Repetir</button><button type="button" class="pri" id="vzSig"${vozPaso>=n-1?' disabled':''}>Siguiente ▶</button><button type="button" id="vzPar">${manos?'Salir':'Parar'}</button></div>`;
-  bar.innerHTML=manos?`<div class="manos"><p class="mEst"><span class="pt" aria-hidden="true"></span><b id="mEst" aria-live="polite">Te escucho…</b></p><p class="mAy">Di: <b>«siguiente»</b>, «repite», «atrás», «ingredientes», «cronómetro» o <b>«para»</b>. La pantalla se queda encendida.</p><button type="button" class="pri mToca" id="mToca" hidden>${ICMIC}Toca aquí para que te siga escuchando</button><p class="hint" id="mOido" style="margin:4px 0 0"></p>${bots}</div>`:bots;
+  bar.innerHTML=manos?`<div class="manos"><p class="mEst"><span class="pt" aria-hidden="true"></span><b id="mEst" aria-live="polite">Te escucho…</b></p><p class="mAy">Di: <b>«siguiente»</b>, «repite», «atrás», «ingredientes», «cronómetro» o <b>«para»</b> (también mientras habla). «Silencio» la calla sin salir. La pantalla se queda encendida.</p><button type="button" class="pri mToca" id="mToca" hidden>${ICMIC}Toca aquí para que te siga escuchando</button><p class="hint" id="mOido" style="margin:4px 0 0"></p>${bots}</div>`:bots;
   $('#vzAnt').onclick=()=>leerPaso(vozPaso-1);$('#vzRep').onclick=()=>vozPaso<0?leerReceta():leerPaso(vozPaso);$('#vzSig').onclick=()=>leerPaso(vozPaso+1);$('#vzPar').onclick=callar;
   const mt=$('#mToca');if(mt)mt.onclick=()=>{fallosM=[];pantallaOn();escuchar()};
   if(manos){if(hablandoM)estadoM('Hablando…','habla');else if(escuchando)estadoM('Te escucho…','oye');else if(recM)estadoM('Un momento…','');}
