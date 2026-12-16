@@ -1260,7 +1260,7 @@ $('#bHoyVoz').onclick=()=>{
 };
 /* ---------- voz: la mejor voz de España del dispositivo y cocinar con la voz (acciones 0.12 y 4.02) ---------- */
 const VOZ=('speechSynthesis' in window);
-let vozPaso=-1,vozOn=false,vozTok=0;
+let vozPaso=-1,vozOn=false,vozTok=0,vozFrases=[],vozIdx=0;// frases de la lectura actual y por cuál va
 const sinTildes=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 // voces de efectos y de sintetizador antiguo (suenan a robot)
 const VROBOT=/eloquence|\b(eddy|flo|reed|rocko|sandy|shelley|grandma|grandpa|abuel[ao]|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|junior|ralph|fred|kathy)\b|espeak/i;
@@ -1287,11 +1287,11 @@ function trozos(t){const out=[];String(t).split(/(?<=[.!?;:])\s+/).forEach(f=>{f
 // lee en voz alta, en frases cortas (algunos navegadores cortan las largas); fin() se llama al terminar
 function decir(t,fin){
   if(!VOZ){fin&&fin();return}
-  speechSynthesis.cancel();const tok=++vozTok,v=vozEs(),fr=trozos(t);let hecho=false;
+  speechSynthesis.cancel();const tok=++vozTok,v=vozEs(),fr=trozos(t);let hecho=false;vozFrases=fr;vozIdx=0;
   const acabar=()=>{if(hecho||tok!==vozTok)return;hecho=true;clearTimeout(seg);fin&&fin()};
   const seg=setTimeout(acabar,String(t).length*110+4000);// por si el navegador no avisa al terminar
   if(!fr.length){acabar();return}
-  fr.forEach((f,i)=>{const u=new SpeechSynthesisUtterance(f);u.lang=v?v.lang.replace('_','-'):'es-ES';if(v)u.voice=v;u.rate=document.body.classList.contains('facil')?.9:1;if(i===fr.length-1){u.onend=acabar;u.onerror=acabar}speechSynthesis.speak(u)});
+  fr.forEach((f,i)=>{const u=new SpeechSynthesisUtterance(f);u.lang=v?v.lang.replace('_','-'):'es-ES';if(v)u.voice=v;u.rate=document.body.classList.contains('facil')?.9:1;u.onstart=()=>{if(tok===vozTok)vozIdx=i};if(i===fr.length-1){u.onend=acabar;u.onerror=acabar}else u.onend=()=>{if(tok===vozTok)vozIdx=i+1};speechSynthesis.speak(u)});
 }
 const ICVOZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>';
 const ICMIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -1303,7 +1303,7 @@ function pantallaOff(){try{if(wl)wl.release()}catch{}wl=null}
 function estadoM(t,cls){const e=$('#mEst');if(e){e.textContent=t;e.parentElement.className='mEst '+(cls||'')}}
 function tocaM(ver){const b=$('#mToca');if(b)b.hidden=!ver}
 // habla y sigue escuchando a la vez, para poder cortarla con «para», «siguiente», «repite»…
-let dichoM={},cortado=false,enPausa=false;
+let dichoM={},cortado=false,enPausa=false,restoM='';
 function cuentaPal(t){const c={};sinTildes(t).replace(/[^a-z0-9ñ ]/g,' ').split(/\s+/).forEach(w=>{if(w)c[w]=(c[w]||0)+1});return c}
 function hablar(t){
   pararEscucha();hablandoM=true;cortado=false;enPausa=false;dichoM=cuentaPal(t);estadoM('Hablando… (di «para» para pausar)','habla');
@@ -1327,7 +1327,7 @@ function cortarSiOrden(seg,todo){
   if(o==='salir'){callar();toast('Cocinar con la voz: apagado');return true}
   actuado=false;procesarOrden(o);return true;
 }
-function pausar(mitad){enPausa=true;if(mitad)cortado=true;pararEscucha();estadoM('En pausa. Di «sigue» para continuar','para');setTimeout(escuchar,250)}
+function pausar(mitad){enPausa=true;if(mitad){cortado=true;restoM=vozFrases.slice(vozIdx).join(' ')}pararEscucha();estadoM('En pausa. Di «sigue» para continuar','para');setTimeout(escuchar,250)}
 function pararEscucha(){clearTimeout(tOido);const r=recM;recM=null;escuchando=false;if(r){r.onend=null;r.onresult=null;r.onerror=null;try{r.abort()}catch{}}}
 function escuchar(){
   if(!manos||recM||!SR||document.visibilityState!=='visible')return;
@@ -1377,7 +1377,7 @@ function procesarOrden(t){
   const p=(detalle&&detalle.pasos)||[];
   if(o[0]==='salir'){callar();toast('Cocinar con la voz: apagado');return}
   if(o[0]==='pausa'){if(enPausa)toast('Estoy en pausa. Di «sigue» para continuar o «salir» para terminar');pausar(false);return}
-  if(o[0]==='continua'){enPausa=false;if(cortado){cortado=false;vozPaso<0?leerReceta():leerPaso(vozPaso);return}o[0]='siguiente'}
+  if(o[0]==='continua'){enPausa=false;if(cortado){cortado=false;if(restoM)hablar(restoM);else vozPaso<0?leerReceta():leerPaso(vozPaso);return}o[0]='siguiente'}
   if(o[0]==='ingredientes'){hablar(textoIngredientes(detalle)+' Di «siguiente» para seguir.');return}
   if(o[0]==='repite'){vozPaso<0?leerReceta():leerPaso(vozPaso);return}
   if(o[0]==='atras'){if(vozPaso<=0)hablar('Ya estás al principio. Di «siguiente» para empezar el primer paso.');else leerPaso(vozPaso-1);return}
@@ -1423,7 +1423,7 @@ function leerPaso(i){
   const p=(detalle&&detalle.pasos)||[];if(i<0||i>=p.length)return;vozOn=true;vozPaso=i;pintaVoz();
   const lis=$$('.pasos li');lis.forEach((li,k)=>li.classList.toggle('leyendo',k===i));if(lis[i])lis[i].scrollIntoView({behavior:'smooth',block:'center'});
   const m=Number(p[i].minutos)||0;
-  const t=`Paso ${i+1} de ${p.length}. ${p[i].texto}${m?` Tardarás unos ${m} minuto${m===1?'':'s'}.${manos?' Di «cronómetro» y te aviso.':''}`:''}${i===p.length-1?' Este es el último paso. ¡Que aproveche!':''}`;
+  const t=`Paso ${i+1} de ${p.length}. ${p[i].texto}${m?` Tardarás ${m===1?'un minuto':`unos ${m} minutos`}.${manos?' Di «cronómetro» y te aviso.':''}`:''}${i===p.length-1?' Este es el último paso. ¡Que aproveche!':''}`;
   manos?hablar(t):decir(t);
 }
 
