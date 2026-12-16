@@ -336,6 +336,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
    <p><b>Android:</b> Ajustes → Sistema → Idiomas → Salida de texto a voz (en Samsung: Ajustes → Administración general → Texto a voz). Elige <b>Servicios de voz de Google</b>, toca la rueda ⚙ → Instalar datos de voz → Español (España) y descarga una voz. Luego vuelve aquí y pulsa «Probar la voz».</p>
    <p><b>Ordenador:</b> con el navegador Microsoft Edge tienes gratis las voces naturales <b>Elvira</b> y <b>Álvaro</b>; con Chrome, «Google español».</p>
   </details>
+  <p class="hint" style="margin:10px 0 0;font-size:12px">Versión de la voz: 16-12 C</p>
  </div>
  <div class="card cuenta" id="cuentaCard"><h2>Tu cuenta</h2>
   <form id="fPass">
@@ -1283,15 +1284,41 @@ function calidadVoz(v){const p=puntosVoz(v)-(langDe(v)==='es-es'?100:30);return 
 function vocesEs(){if(!VOZ)return[];const vis=new Set();return speechSynthesis.getVoices().filter(v=>puntosVoz(v)>=0&&!vis.has(v.voiceURI+'|'+v.name)&&vis.add(v.voiceURI+'|'+v.name)).sort((a,b)=>puntosVoz(b)-puntosVoz(a))}
 function vozElegida(){try{return localStorage.getItem('clqh_voz')||''}catch{return ''}}
 function vozEs(){const vs=vocesEs(),k=vozElegida();return (k&&vs.find(v=>v.voiceURI+'|'+v.name===k))||vs[0]||null}
-function trozos(t){const out=[];String(t).split(/(?<=[.!?;:])\s+/).forEach(f=>{f=f.trim();if(!f)return;while(f.length>220){let c=f.lastIndexOf(',',220);if(c<60)c=f.lastIndexOf(' ',220);if(c<60)c=220;out.push(f.slice(0,c+1));f=f.slice(c+1).trim()}if(f)out.push(f)});return out}
-// lee en voz alta, en frases cortas (algunos navegadores cortan las largas); fin() se llama al terminar
+// trozos cortos (por frases y comas): Chrome corta lo largo y así se puede retomar casi donde se paró
+function trozos(t){
+  const out=[];
+  String(t).split(/(?<=[.!?;:,])\s+/).forEach(f=>{f=f.trim();if(!f)return;
+    while(f.length>90){let c=f.lastIndexOf(' ',90);if(c<30)c=90;out.push(f.slice(0,c).trim());f=f.slice(c).trim()}
+    if(!f)return;
+    if(out.length&&(f.length<14||out[out.length-1].length<14)&&!/[.!?]$/.test(out[out.length-1]))out[out.length-1]+=' '+f;else out.push(f)});
+  return out;
+}
+// lee en voz alta; fin() se llama al terminar. Apunta por dónde va para poder seguir tras una pausa.
+let vozMarca={idx:0,t:0},vozCps=14;
 function decir(t,fin){
   if(!VOZ){fin&&fin();return}
-  speechSynthesis.cancel();const tok=++vozTok,v=vozEs(),fr=trozos(t);let hecho=false;vozFrases=fr;vozIdx=0;
+  speechSynthesis.cancel();const tok=++vozTok,v=vozEs(),fr=trozos(t);let hecho=false;
+  vozFrases=fr;vozIdx=0;vozMarca={idx:0,t:Date.now()+300};// el móvil tarda un poco en empezar
   const acabar=()=>{if(hecho||tok!==vozTok)return;hecho=true;clearTimeout(seg);fin&&fin()};
   const seg=setTimeout(acabar,String(t).length*110+4000);// por si el navegador no avisa al terminar
   if(!fr.length){acabar();return}
-  fr.forEach((f,i)=>{const u=new SpeechSynthesisUtterance(f);u.lang=v?v.lang.replace('_','-'):'es-ES';if(v)u.voice=v;u.rate=document.body.classList.contains('facil')?.9:1;u.onstart=()=>{if(tok===vozTok)vozIdx=i};if(i===fr.length-1){u.onend=acabar;u.onerror=acabar}else u.onend=()=>{if(tok===vozTok)vozIdx=i+1};speechSynthesis.speak(u)});
+  const rate=document.body.classList.contains('facil')?.9:1;
+  fr.forEach((f,i)=>{const u=new SpeechSynthesisUtterance(f);u.lang=v?v.lang.replace('_','-'):'es-ES';if(v)u.voice=v;u.rate=rate;
+    u.onstart=()=>{if(tok===vozTok){vozIdx=i;vozMarca={idx:i,t:Date.now()}}};
+    const fin1=()=>{if(tok!==vozTok)return;const d=(Date.now()-vozMarca.t)/1000;if(vozMarca.idx===i&&d>0.8){const c=f.length/d;if(c>6&&c<30)vozCps=vozCps*.6+c*.4}// aprende la velocidad real de la voz
+      vozIdx=i+1;vozMarca={idx:i+1,t:Date.now()}};
+    if(i===fr.length-1){u.onend=()=>{fin1();acabar()};u.onerror=acabar}else u.onend=fin1;
+    speechSynthesis.speak(u)});
+}
+// lo que falta por leer, desde un par de palabras antes de donde se paró
+function restoLectura(){
+  const fr=vozFrases;if(!fr.length)return '';
+  const todo=fr.join(' ');let off=0;for(let i=0;i<Math.min(vozMarca.idx,fr.length);i++)off+=fr[i].length+1;
+  off+=Math.max(0,(Date.now()-vozMarca.t)/1000)*vozCps;// estimación por tiempo dentro del trozo (si el móvil no avisa, sobre todo el texto)
+  off=Math.max(0,Math.min(todo.length,Math.floor(off))-25);// volvemos un poco atrás para no perder palabras
+  if(off<=0)return todo;
+  const ini=Math.max(todo.lastIndexOf('. ',off)+2,todo.lastIndexOf(' ',off)+1);
+  const r=todo.slice(ini).trim();return r.length>3?r:'';
 }
 const ICVOZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>';
 const ICMIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
@@ -1327,7 +1354,7 @@ function cortarSiOrden(seg,todo){
   if(o==='salir'){callar();toast('Cocinar con la voz: apagado');return true}
   actuado=false;procesarOrden(o);return true;
 }
-function pausar(mitad){enPausa=true;if(mitad){cortado=true;restoM=vozFrases.slice(vozIdx).join(' ')}pararEscucha();estadoM('En pausa. Di «sigue» para continuar','para');setTimeout(escuchar,250)}
+function pausar(mitad){enPausa=true;if(mitad){cortado=true;restoM=restoLectura()}pararEscucha();estadoM('En pausa. Di «sigue» para continuar','para');setTimeout(escuchar,250)}
 function pararEscucha(){clearTimeout(tOido);const r=recM;recM=null;escuchando=false;if(r){r.onend=null;r.onresult=null;r.onerror=null;try{r.abort()}catch{}}}
 function escuchar(){
   if(!manos||recM||!SR||document.visibilityState!=='visible')return;
@@ -1423,7 +1450,7 @@ function leerPaso(i){
   const p=(detalle&&detalle.pasos)||[];if(i<0||i>=p.length)return;vozOn=true;vozPaso=i;pintaVoz();
   const lis=$$('.pasos li');lis.forEach((li,k)=>li.classList.toggle('leyendo',k===i));if(lis[i])lis[i].scrollIntoView({behavior:'smooth',block:'center'});
   const m=Number(p[i].minutos)||0;
-  const t=`Paso ${i+1} de ${p.length}. ${p[i].texto}${m?` Tardarás ${m===1?'un minuto':`unos ${m} minutos`}.${manos?' Di «cronómetro» y te aviso.':''}`:''}${i===p.length-1?' Este es el último paso. ¡Que aproveche!':''}`;
+  const t=`Paso ${i+1} de ${p.length}. ${String(p[i].texto).trim().replace(/([^.!?])$/,'$1.')}${m?` Tardarás ${m===1?'un minuto':`unos ${m} minutos`}.${manos?' Di «cronómetro» y te aviso.':''}`:''}${i===p.length-1?' Este es el último paso. ¡Que aproveche!':''}`;
   manos?hablar(t):decir(t);
 }
 
