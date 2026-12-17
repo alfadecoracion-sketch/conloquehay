@@ -413,6 +413,9 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
 
 <!-- ============ RECETARIO ============ -->
 <section class="view" id="v-recetario">
+ <div class="card ahorro" id="ahorroCard" hidden><h2>Lo que has aprovechado</h2>
+  <div id="ahorroTxt"></div>
+  <p class="hint" style="margin:6px 0 0;font-size:13px">Cuenta lo que gastas de tu despensa al terminar una receta. Es un cálculo aproximado, con precios medios de supermercado en España.</p></div>
  <div class="card"><h2>Tu recetario</h2><p class="hint">Las recetas que cocinas y las que guardas quedan aquí. Valóralas y marca tus favoritas: así te propondré cosas más a tu gusto.</p>
   <div class="filt" id="recFilt" role="group" aria-label="Filtrar recetas"><button type="button" class="on" data-rf="todas">Todas</button><button type="button" data-rf="fav">Favoritas</button><button type="button" data-rf="hechas">Ya cocinadas</button></div>
   <div id="lRec"></div></div>
@@ -435,6 +438,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--navy);border-to
 nav.tabs button{border:0;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:#c3cee6;padding:4px;min-height:52px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--saf)}
+.ahorro .cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}.ahorro .cifra{background:var(--oliS);border-radius:12px;padding:12px 14px}.ahorro .cifra b{display:block;font-size:28px;line-height:1.1;color:var(--tom)}.ahorro .cifra span{font-size:14px;color:var(--mute)}.ahorro .salv{background:#fff6d6;border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:600}
 .offbar{position:sticky;top:0;z-index:25;display:flex;gap:10px;align-items:center;background:var(--saf);color:var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.35}.offbar svg{width:22px;height:22px;flex:none}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
@@ -611,7 +615,7 @@ function render(){
   $('#sustiL').hidden=!ing.length;
   $('#sugHint').textContent=`Ideas para ${MESES[new Date().getMonth()]}: platos de temporada, para las fechas que vienen y a tu gusto, pensados para tu cocina.`;
   const pend=S.compra.items.filter(x=>!x.hecho).length;$('#tFalta').textContent=pend?`Te faltan ${pend} ${pend===1?'cosa':'cosas'} de tu lista de la compra. Elige dónde buscarlas: se abre el mapa con lo más cercano a ti.`:'Encuentra dónde comprar lo que te falta. Se abre el mapa con lo más cercano a ti.';
-  renderCompra();renderRecetario();pintaMenu();
+  renderCompra();renderRecetario();pintaMenu();pintaAhorro();
   if(!$('#lsheet').hidden)pintaLugar();
 }
 function renderCompra(){
@@ -1025,6 +1029,51 @@ function abrir(r){
   $('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';
 }
 /* al terminar: despensa y compra */
+/* ---------- contador de ahorro (Acción 2.08) ---------- */
+const PESO_UD=[[/huevo/,.06],[/diente|ajo/,.006],[/cebolla|puerro|pimiento|tomate|nabo/,.15],[/patata|boniato/,.2],[/zanahoria/,.1],[/limon|naranja|mandarina/,.13],[/manzana|pera|melocoton/,.18],[/platano/,.15],[/calabacin|pepino/,.25],[/berenjena/,.3],[/lechuga|coliflor|brocoli|repollo|col\b/,.5],[/pechuga|muslo|contramuslo/,.2],[/filete|chuleta|loncha/,.12],[/lata|bote/,.25],[/yogur/,.125],[/pan|barra/,.25],[/salchicha/,.05],[/aguacate/,.2]];
+const MEDIDA=[[/cucharadita|cdta/,.005],[/cucharada|cda/,.015],[/pizca|al gusto/,0],[/chorr/,.01],[/taza|vaso/,.2],[/punado/,.03],[/loncha|rebanada/,.025],[/diente/,.006],[/rama|ramita|hoja/,.003],[/lata/,.25],[/sobre/,.1],[/paquete/,.25]];
+const PRECIO=[[/sal\b|pimienta|oregano|comino|pimenton|perejil|laurel|especia|canela|agua\b|azafran|curry/,0],[/gamba|langostino|marisco|mejillon|almeja|calamar|sepia|pulpo/,12],[/pescado|merluza|salmon|bacalao|atun fresco|dorada|lubina|sardina|boqueron/,10],[/ternera|cordero|solomillo|buey/,13],[/jamon|embutido|chorizo|salchichon|lomo embuchado|queso/,12],[/pollo|pavo|pechuga|muslo/,6],[/cerdo|carne|filete|chuleta|costilla|salchicha|bacon|panceta|hamburguesa/,8],[/aceite/,8],[/huevo/,3.5],[/leche|yogur|nata|kefir/,1.4],[/mantequilla/,9],[/atun|bonito|conserva|lata/,9],[/arroz|pasta|macarron|espagueti|harina|azucar|lenteja|garbanzo|alubia|judia seca|legumbre/,1.8],[/pan\b|barra/,3],[/fruta|verdura|tomate|cebolla|patata|zanahoria|pimiento|calabacin|berenjena|lechuga|limon|manzana|platano|naranja|puerro|ajo|espinaca|brocoli|coliflor|champinon|seta/,2.3]];
+const diaLocal=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function busca(tabla,n,def){for(const [re,v] of tabla)if(re.test(n))return v;return def}
+function numDe(t){t=t.replace(/½/g,'.5').replace(/¼/g,'.25').replace(/¾/g,'.75');const f=t.match(/(\d+)\s*\/\s*(\d+)/);if(f)return +f[1]/+f[2];const m=t.match(/\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):null}
+function kgDe(nombre,cantidad){
+  const n=nt(nombre),c=nt(cantidad),num=numDe(c),q=num==null?1:num;
+  if(/\bkg|kilo/.test(c))return q;
+  if(/\d\s*(g|gr|gramos?)\b/.test(c))return q/1000;
+  if(/\bml\b|mililitro/.test(c))return q/1000;
+  if(/\bcl\b/.test(c))return q/100;
+  if(/\bdl\b/.test(c))return q/10;
+  if(/\bl\b|litro/.test(c))return q;
+  const med=busca(MEDIDA,c,null);if(med!=null)return q*med;
+  if(num==null&&!c)return .1;
+  return q*busca(PESO_UD,n,.15);
+}
+function eurDe(nombre,kg){return kg*busca(PRECIO,nt(nombre),4)}
+function apuntaAhorro(r,items){
+  const reg={f:diaLocal(),r:String(r.titulo||'').slice(0,80),kg:0,eur:0,skg:0,seur:0};
+  items.forEach(x=>{const d=S.despensa.ingredientes[x.idx];if(!d)return;
+    const kg=Math.min(5,kgDe(x.nombre,x.cantidad)),eur=eurDe(x.nombre,kg);if(!kg||!eur)return;
+    reg.kg+=kg;reg.eur+=eur;
+    const dd=d.cad?haceDias(d.cad+'T12:00:00'):null;if(dd!=null&&dd>=-3&&dd<=2){reg.skg+=kg;reg.seur+=eur}});
+  ['kg','eur','skg','seur'].forEach(k=>reg[k]=Math.round(reg[k]*100)/100);
+  if(!reg.kg)return null;
+  const a=S.recetario.ahorro||(S.recetario.ahorro={reg:[]});a.reg.push(reg);if(a.reg.length>400)a.reg.splice(0,a.reg.length-400);
+  ev('ahorro',{kg:reg.kg,eur:reg.eur,skg:reg.skg});
+  return reg;
+}
+const kgTxt=v=>v<1?`${Math.round(v*1000)} g`:`${v.toLocaleString('es-ES',{maximumFractionDigits:1})} kg`;
+const eurTxt=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:v<10?2:0,maximumFractionDigits:v<10?2:0});
+function pintaAhorro(){
+  const reg=(S.recetario.ahorro&&S.recetario.ahorro.reg)||[],card=$('#ahorroCard');if(!card)return;
+  card.hidden=!reg.length;if(!reg.length)return;
+  const mes=diaLocal().slice(0,7),suma=(l,k)=>l.reduce((t,x)=>t+(x[k]||0),0);
+  const rm=reg.filter(x=>x.f.slice(0,7)===mes),tot={kg:suma(reg,'kg'),eur:suma(reg,'eur'),skg:suma(reg,'skg'),seur:suma(reg,'seur')};
+  const m={kg:suma(rm,'kg'),eur:suma(rm,'eur'),skg:suma(rm,'skg'),seur:suma(rm,'seur')};
+  $('#ahorroTxt').innerHTML=`<p class="hint" style="margin:0">En ${MESES[new Date().getMonth()]}, con ${rm.length} ${rm.length===1?'receta':'recetas'}:</p>
+  <div class="cifras"><div class="cifra"><b>${kgTxt(m.kg)}</b><span>de comida de tu casa</span></div><div class="cifra"><b>${eurTxt(m.eur)}</b><span>que no se han tirado</span></div></div>
+  ${m.skg?`<div class="salv">De ello, ${kgTxt(m.skg)} (${eurTxt(m.seur)}) estaba a punto de caducar. ¡Salvado!</div>`:''}
+  ${reg.length>rm.length?`<p style="margin:6px 0 0">Desde que empezaste: <b>${kgTxt(tot.kg)}</b> y <b>${eurTxt(tot.eur)}</b> en ${reg.length} recetas.</p>`:''}`;
+}
 let FIN=null;
 const nt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
 const casa=(a,b)=>{a=nt(a);b=nt(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
@@ -1035,11 +1084,12 @@ function pintaFin(r,ir){
   const xr=S.recetario.recetas[recIdx(r)]||{};
   box.innerHTML=`<div class="fin"><h3>¿Qué tal te ha salido?</h3><div class="row" style="gap:6px 12px;margin:2px 0 14px">${estrellas(xr.nota||0,'rsh',0)}${favBtn(xr.fav,'fsh',0)}</div><h3>¿Qué has gastado?</h3><p class="hint" style="margin:0 0 4px">Lo que se ha acabado sale de tu lista de ingredientes. Marca lo que quieras volver a comprar.</p>${FIN.map((x,i)=>`<div class="frow"><div><b>${esc(x.nombre)}</b><small>${esc(x.cantidad)}${x.bas?' · básico de despensa':(x.idx<0?' · no estaba en tu lista':'')}</small></div><div class="fopts"><span class="seg2" role="group" aria-label="${esc(x.nombre)}"><button type="button" data-fa="${i}" data-v="1" class="${x.acabo?'on':''}" aria-pressed="${x.acabo}">Se acabó</button><button type="button" data-fa="${i}" data-v="0" class="${x.acabo?'':'on'}" aria-pressed="${!x.acabo}">Queda algo</button></span><label class="fc"><input type="checkbox" data-fcm="${i}" ${x.compra?'checked':''}> A la compra</label></div></div>`).join('')}<div class="row" style="margin-top:14px"><button class="pri" id="finOk">Actualizar despensa y compra</button><button id="finNo">Cancelar</button></div></div>`;
   $('#finOk').onclick=()=>{
+    const aho=apuntaAhorro(r,FIN.filter(x=>x.idx>=0&&!x.bas));if(aho)save('recetario');
     const quitar=FIN.filter(x=>x.acabo&&x.idx>=0).map(x=>x.idx).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a);
     quitar.forEach(i=>S.despensa.ingredientes.splice(i,1));
     let n=0;FIN.filter(x=>x.compra).forEach(x=>{if(!S.compra.items.some(z=>!z.hecho&&casa(z.t.replace(/\s*\(.*\)$/,''),x.nombre))){S.compra.items.push({t:x.nombre,hecho:false,receta:r.titulo||''});n++}});
     touchDesp();save('despensa');save('compra');render();
-    box.innerHTML=`<div class="fin"><h3>Hecho</h3><p style="margin:0">${quitar.length?`He quitado ${quitar.length} ${quitar.length===1?'ingrediente':'ingredientes'} de tu despensa`:'Tu despensa queda igual'}${n?` y he añadido ${n} a la compra`:''}. La receta queda en tu recetario como cocinada.</p></div>`;
+    box.innerHTML=`<div class="fin"><h3>Hecho</h3><p style="margin:0">${quitar.length?`He quitado ${quitar.length} ${quitar.length===1?'ingrediente':'ingredientes'} de tu despensa`:'Tu despensa queda igual'}${n?` y he añadido ${n} a la compra`:''}. La receta queda en tu recetario como cocinada.</p>${aho?`<p style="margin:10px 0 0"><b>Has aprovechado ${kgTxt(aho.kg)} de comida (unos ${eurTxt(aho.eur)}).</b>${aho.skg?` ${kgTxt(aho.skg)} iba a caducar pronto.`:''} Lo vas sumando en tu recetario.</p>`:''}</div>`;pintaAhorro();
     toast('Despensa y compra actualizadas');FIN=null;
   };
   $('#finNo').onclick=()=>{FIN=null;box.innerHTML='<button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button>';$('#finBtn').onclick=()=>{marcarHecha(r);pintaFin(r,true)}};
