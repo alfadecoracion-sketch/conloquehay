@@ -406,8 +406,10 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
   <div id="comPrev"></div>
   <ul class="lista" id="lCom" style="margin-top:10px"></ul>
   <p class="hint" id="comVacia">La lista está vacía.</p>
+  <div id="habBox" hidden><h3 style="font-size:18px;margin:16px 0 4px">Lo de siempre que no tienes</h3><p class="hint" style="margin:0 0 6px">Cosas que sueles comprar y no están en tu despensa. Toca para añadirlas.</p><div class="chips" id="habChips"></div></div>
   <div class="row" style="margin-top:12px"><button id="copiar">Copiar lista</button><button id="limpiar">Quitar lo comprado</button><button id="aDesp">Pasar lo comprado a mis ingredientes</button></div>
   <p class="status" id="stCom"></p>
+  <label class="fc swt" style="margin-top:8px"><input type="checkbox" id="pAuto"> <span>Compra automática: lo que se gasta pasa solo a la lista</span></label>
  </div>
 </section>
 
@@ -620,7 +622,8 @@ function render(){
 }
 function renderCompra(){
   const it=S.compra.items;$('#comVacia').hidden=it.length>0;
-  $('#lCom').innerHTML=it.map((x,i)=>`<li class="${x.hecho?'ok':''}"><input type="checkbox" data-ck="${i}" ${x.hecho?'checked':''} aria-label="Comprado: ${esc(x.t)}"><div class="t"><span>${esc(x.t)}</span>${x.receta?`<small>Para: ${esc(x.receta)}</small>`:''}</div><button class="del" data-dc="${i}" aria-label="Borrar">×</button></li>`).join('');
+  $('#lCom').innerHTML=it.map((x,i)=>`<li class="${x.hecho?'ok':''}"><input type="checkbox" data-ck="${i}" ${x.hecho?'checked':''} aria-label="Comprado: ${esc(x.t)}"><div class="t"><span>${esc(x.t)}</span>${x.receta?`<small>Para: ${esc(x.receta)}</small>`:x.auto?`<small>${esc(x.auto)}</small>`:''}</div><button class="del" data-dc="${i}" aria-label="Borrar">×</button></li>`).join('');
+  pintaHab();$('#pAuto').checked=autoOn();
   const n=it.filter(x=>!x.hecho).length;$('nav.tabs [data-go=compra]').lastChild.textContent=n?`Compra (${n})`:'Compra';
 }
 function estrellas(n,attr,i){return `<span class="stars" role="group" aria-label="Valoración">${[1,2,3,4,5].map(v=>`<button type="button" data-${attr}="${i}" data-v="${v}" class="${v<=n?'on':''}" aria-pressed="${v<=n}" aria-label="${v} ${v==1?'estrella':'estrellas'}">★</button>`).join('')}</span>`}
@@ -728,10 +731,11 @@ document.addEventListener('click',e=>{
   else if(d.mov!=null){const it=S.despensa.ingredientes[+d.mov];const ord=['nevera','congelador','despensa'];const nx=ord[(ord.indexOf(lugarOf(it))+1)%3];it.lugar=nx;touchDesp();save('despensa');render();toast(`${it.nombre} → ${{nevera:'nevera',congelador:'congelador',despensa:'despensa'}[nx]}`)}
   else if(d.lt!=null){lsTab=d.lt;pintaLugar()}
   else if(d.esecompra!=null){const f=S.cocina.basicos.filter(b=>S.cocina.basicosOff.includes(b));const n=aCompra(f.map(x=>x));toast(n?`${n} esenciales añadidos a la compra`:'Ya estaban en la compra')}
-  else if(d.bas!=null){const o=S.cocina.basicosOff,i=o.indexOf(d.bas);if(i>=0)o.splice(i,1);else o.push(d.bas);save('cocina');render()}
-  else if(d.ding!=null){S.despensa.ingredientes.splice(+d.ding,1);touchDesp();save('despensa');render()}
+  else if(d.bas!=null){const o=S.cocina.basicosOff,i=o.indexOf(d.bas);if(i>=0){o.splice(i,1);quitaAuto(d.bas)}else{o.push(d.bas);if(autoCompra(d.bas,'Se acabó en casa'))toast(`${d.bas}: añadido a la compra`)}save('cocina');render()}
+  else if(d.ding!=null){const x=S.despensa.ingredientes.splice(+d.ding,1)[0];touchDesp();save('despensa');if(x&&habitual(x.nombre)&&autoCompra(limpiaN(x.nombre),'Lo compras a menudo'))toast(`${x.nombre}: lo compras a menudo, añadido a la compra`);render()}
   else if(d.ck!=null){S.compra.items[+d.ck].hecho=t.checked;save('compra');renderCompra()}
   else if(d.dc!=null){S.compra.items.splice(+d.dc,1);save('compra');renderCompra()}
+  else if(d.hab!=null){const n=aCompra([d.hab]);toast(n?`${d.hab}: añadido a la compra`:'Ya estaba en la compra')}
   else if(d.vr!=null){abrir(S.recetario.recetas[+d.vr])}
   else if(d.br!=null){S.recetario.recetas.splice(+d.br,1);save('recetario');renderRecetario();toast('Receta borrada')}
   else if(d.rs!=null){const x=S.recetario.recetas[+d.rs];x.nota=x.nota===+d.v?0:+d.v;save('recetario');renderRecetario()}
@@ -787,7 +791,7 @@ function pintaEdicion(){
     if(nt(n)!==nt(it.nombre))delete it.info;
     it.nombre=n;it.cantidad=$('#edCan').value.trim();it.lugar=$('#edLug').value;it.cad=$('#edCad').value||undefined;
     touchDesp();save('despensa');lsEdit=null;if(lsLugar==='nevera'&&it.lugar!=='despensa')lsTab=it.lugar;render();toast('Guardado')};
-  $('#edDel').onclick=()=>{S.despensa.ingredientes.splice(lsEdit,1);lsEdit=null;touchDesp();save('despensa');render();toast('Quitado de la lista')};
+  $('#edDel').onclick=()=>{const x=S.despensa.ingredientes.splice(lsEdit,1)[0];lsEdit=null;touchDesp();save('despensa');const a=x&&habitual(x.nombre)&&autoCompra(limpiaN(x.nombre),'Lo compras a menudo');render();toast(a?'Quitado y añadido a la compra (lo compras a menudo)':'Quitado de la lista')};
   const bi=$('#edInfo');if(bi)bi.onclick=()=>verInfo(it);
   $('#edFoto').onclick=()=>{cadCtx={modo:'ficha',it};$('#fCad').click()};
   return true;
@@ -1088,6 +1092,7 @@ function pintaFin(r,ir){
     const quitar=FIN.filter(x=>x.acabo&&x.idx>=0).map(x=>x.idx).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a);
     quitar.forEach(i=>S.despensa.ingredientes.splice(i,1));
     let n=0;FIN.filter(x=>x.compra).forEach(x=>{if(!S.compra.items.some(z=>!z.hecho&&casa(z.t.replace(/\s*\(.*\)$/,''),x.nombre))){S.compra.items.push({t:x.nombre,hecho:false,receta:r.titulo||''});n++}});
+    if(autoOn())FIN.filter(x=>x.acabo&&x.bas).forEach(x=>{const b=S.cocina.basicos.find(b=>casa(b,x.nombre));if(b&&!S.cocina.basicosOff.includes(b)){S.cocina.basicosOff.push(b);save('cocina');if(autoCompra(b,'Se acabó en casa'))n++}});
     touchDesp();save('despensa');save('compra');render();
     box.innerHTML=`<div class="fin"><h3>Hecho</h3><p style="margin:0">${quitar.length?`He quitado ${quitar.length} ${quitar.length===1?'ingrediente':'ingredientes'} de tu despensa`:'Tu despensa queda igual'}${n?` y he añadido ${n} a la compra`:''}. La receta queda en tu recetario como cocinada.</p>${aho?`<p style="margin:10px 0 0"><b>Has aprovechado ${kgTxt(aho.kg)} de comida (unos ${eurTxt(aho.eur)}).</b>${aho.skg?` ${kgTxt(aho.skg)} iba a caducar pronto.`:''} Lo vas sumando en tu recetario.</p>`:''}</div>`;pintaAhorro();
     toast('Despensa y compra actualizadas');FIN=null;
@@ -1139,6 +1144,19 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classLi
 
 /* compra */
 function aCompra(lista){let n=0;lista.forEach(t=>{t=String(t).trim();if(t&&!S.compra.items.some(z=>!z.hecho&&norm(z.t)===norm(t))){S.compra.items.push({t,hecho:false,receta:''});n++}});save('compra');renderCompra();return n}
+/* ---------- compra automática (Acción 2.05) ---------- */
+const autoOn=()=>S.compra.auto!==false;
+const limpiaN=t=>String(t).replace(/\s*\(.*\)$/,'').trim();
+function cuentaCompra(items){const h=S.compra.hab||(S.compra.hab={});items.forEach(x=>{const n=limpiaN(x.t),k=nt(n);if(!k)return;const o=h[k]||(h[k]={t:n,n:0});o.n++;o.u=diaLocal()});const ks=Object.keys(h);if(ks.length>300)ks.sort((a,b)=>(h[a].u||'')<(h[b].u||'')?-1:1).slice(0,ks.length-300).forEach(k=>delete h[k])}
+const habitual=n=>{const o=(S.compra.hab||{})[nt(limpiaN(n))];return !!o&&o.n>=2};
+const enCompra=n=>S.compra.items.some(z=>!z.hecho&&casa(limpiaN(z.t),n));
+function autoCompra(n,motivo){if(!autoOn()||!n||enCompra(n))return false;S.compra.items.push({t:n,hecho:false,receta:'',auto:motivo});save('compra');renderCompra();ev('compra_auto',{motivo});return true}
+function quitaAuto(n){const i=S.compra.items.findIndex(z=>!z.hecho&&z.auto&&casa(limpiaN(z.t),n));if(i<0)return false;S.compra.items.splice(i,1);save('compra');renderCompra();return true}
+function pintaHab(){
+  const box=$('#habBox');if(!box)return;const h=S.compra.hab||{};
+  const l=Object.values(h).filter(o=>o.n>=2&&!enCompra(o.t)&&!S.despensa.ingredientes.some(d=>casa(d.nombre,o.t))&&!(S.cocina.basicos.some(b=>casa(b,o.t))&&!S.cocina.basicosOff.some(b=>casa(b,o.t)))).sort((a,b)=>b.n-a.n).slice(0,12);
+  box.hidden=!l.length;$('#habChips').innerHTML=l.map(o=>`<button type="button" class="chip" data-hab="${esc(o.t)}">+ ${esc(o.t)}</button>`).join('');
+}
 $('#fCom').onsubmit=e=>{e.preventDefault();const v=$('#iCom').value.trim();if(!v)return;aCompra(v.split(/[,;\n]+/));$('#iCom').value=''};
 function partir(t){return t.replace(/\b(y luego|y también|también)\b/gi,',').split(/,|;|\.|\n|\sy\s|\se\s/i).map(s=>s.trim()).filter(s=>s.length>1).map(s=>s.charAt(0).toUpperCase()+s.slice(1))}
 function mostrarPrev(items,titulo){
@@ -1167,8 +1185,8 @@ $('#fPapel').onchange=async()=>{
   if(!it.length){$('#stDic').textContent='No he conseguido leer la lista. Prueba con más luz y con la hoja entera en la foto.';return}
   mostrarPrev(it,'Esto es lo que pone en tu lista');
 };
-$('#limpiar').onclick=()=>{S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');renderCompra()};
-$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}h.forEach(x=>{const n=x.t.replace(/\s*\(.*\)$/,'');addUnique(S.despensa.ingredientes,{nombre:n,cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||'',lugar:lugarDe(n)})});S.compra.items=S.compra.items.filter(x=>!x.hecho);touchDesp();save('compra');save('despensa');render();toast('Pasado a tus ingredientes');
+$('#limpiar').onclick=()=>{cuentaCompra(S.compra.items.filter(x=>x.hecho));S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');renderCompra()};
+$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}cuentaCompra(h);h.forEach(x=>{const n=x.t.replace(/\s*\(.*\)$/,'');addUnique(S.despensa.ingredientes,{nombre:n,cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||'',lugar:lugarDe(n)})});S.compra.items=S.compra.items.filter(x=>!x.hecho);touchDesp();save('compra');save('despensa');render();toast('Pasado a tus ingredientes');
   const nombres=h.map(x=>x.t.replace(/\s*\(.*\)$/,''));
   $('#comPrev').innerHTML=`<div class="prev"><b>¿Guardamos las fechas de caducidad?</b><p class="hint" style="margin:2px 0 8px">Haz fotos de las fechas de lo que has comprado y te avisaré antes de que caduque.</p><div class="row"><button type="button" class="pri" id="cadCompra" style="display:inline-flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg>Fotos de las fechas</button><button type="button" id="cadNo">Ahora no</button></div></div>`;
   $('#cadCompra').onclick=()=>{cadCtx={modo:'compra',nombres};$('#comPrev').innerHTML='';$('#fCad').click()};
@@ -1303,6 +1321,7 @@ function setFacil(on,guardar){
   if(guardar){S.cocina.perfil.facil=on;save('cocina');ev('modo_facil',{on});toast(on?'Modo fácil activado':'Modo fácil desactivado')}
 }
 $('#pFacil').onchange=e=>setFacil(e.target.checked,true);
+$('#pAuto').onchange=e=>{S.compra.auto=e.target.checked;save('compra');toast(e.target.checked?'Compra automática activada':'Compra automática desactivada')};
 $('#aFacil').onclick=()=>{setFacil(true,true);window.scrollTo(0,0)};
 let hoyVistas=[];
 function momento(){const h=new Date().getHours();return h<11?'Desayuno':h<17?'Comida':h<20?'Cena (o merienda si es pronto)':'Cena'}
