@@ -167,6 +167,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
 </div></header>
 
 <main>
+<div class="offbar" id="offBar" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg><span id="offTxt">Sin conexión. Ves lo guardado en este móvil; los cambios se guardarán al volver internet.</span></div>
 <p class="status" id="carga">Abriendo tu cocina…</p>
 <!-- ============ ACCESO ============ -->
 <section class="view" id="v-auth">
@@ -337,6 +338,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
    <p><b>Ordenador:</b> con el navegador Microsoft Edge tienes gratis las voces naturales <b>Elvira</b> y <b>Álvaro</b>; con Chrome, «Google español».</p>
   </details>
   <p class="hint" style="margin:10px 0 0;font-size:12px">Versión de la voz: 16-12 C</p>
+  <p class="hint" id="offEstado" style="margin:4px 0 0;font-size:12px">Sin conexión: preparando…</p>
  </div>
  <div class="card cuenta" id="cuentaCard"><h2>Tu cuenta</h2>
   <form id="fPass">
@@ -433,6 +435,7 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--navy);border-to
 nav.tabs button{border:0;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:#c3cee6;padding:4px;min-height:52px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--saf)}
+.offbar{position:sticky;top:0;z-index:25;display:flex;gap:10px;align-items:center;background:var(--saf);color:var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.35}.offbar svg{width:22px;height:22px;flex:none}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -522,14 +525,36 @@ const queue={};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 function ev(tipo,datos){if(!uid)return;try{sb.from('events').insert({tipo,datos:datos||{}}).then(()=>{},()=>{})}catch(e){}}
+/* ---------- copia en el móvil y modo sin conexión (Acción 1.05) ---------- */
+const kDatos=()=>'clqh_datos_'+uid,kPend=()=>'clqh_pend_'+uid,seq={};
+function leeLocal(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function guardaLocal(){if(!uid)return;try{localStorage.setItem(kDatos(),JSON.stringify(S))}catch(e){}}
+function pendientes(){return leeLocal(kPend())||[]}
+function marcaPend(k,on){if(!uid)return;try{const p=pendientes().filter(x=>x!==k);if(on)p.push(k);localStorage.setItem(kPend(),JSON.stringify(p))}catch(e){}pintaOff()}
+function borraLocal(id){try{localStorage.removeItem('clqh_datos_'+id);localStorage.removeItem('clqh_pend_'+id)}catch(e){}}
+const enLinea=()=>navigator.onLine!==false;
+function pintaOff(){
+  const b=$('#offBar');if(!b)return;
+  const n=uid?pendientes().length:0;
+  b.hidden=enLinea()&&!n;
+  $('#offTxt').textContent=!enLinea()?'Sin conexión. Ves lo guardado en este móvil; los cambios se guardarán al volver internet.':'Guardando los cambios que hiciste sin conexión…';
+}
 function save(k){
   const body=JSON.parse(JSON.stringify(S[k]));
+  if(!uid)return;
+  guardaLocal();marcaPend(k,true);
+  const n=seq[k]=(seq[k]||0)+1,id=uid;
   queue[k]=(queue[k]||Promise.resolve()).then(async()=>{
-    if(!uid)return;
+    if(!uid||uid!==id)return;
+    if(!enLinea())throw {offline:true};
     const {error}=await sb.from('user_data').upsert({user_id:uid,key:k,data:body,updated_at:new Date().toISOString()});
     if(error)throw error;
-  }).catch(()=>toast('No se pudo guardar. Revisa tu conexión.'));
+    if(seq[k]===n)marcaPend(k,false);
+  }).catch(e=>{if(enLinea()&&!(e&&e.offline))toast('No se pudo guardar. Se guardará al volver la conexión.');pintaOff()});
 }
+function sincroniza(){if(!uid||!enLinea())return;pendientes().forEach(k=>{if(S[k])save(k)})}
+window.addEventListener('online',()=>{pintaOff();sincroniza()});
+window.addEventListener('offline',pintaOff);
 const norm=s=>String(s).trim().toLowerCase();
 function addUnique(arr,obj,key='nombre'){if(!arr.some(x=>norm(x[key])===norm(obj[key])))arr.push(obj)}
 
@@ -886,6 +911,7 @@ async function ask(prompt,{files,statusEl,stopBtn,btn,msg,maxTokens}){
   const ctl=new AbortController();stopBtn.hidden=false;stopBtn.onclick=()=>ctl.abort();btn.disabled=true;
   statusEl.className='status';statusEl.textContent=msg;
   try{
+    if(!enLinea())throw{msg:'Sin conexión. Para pedir recetas a la IA hace falta internet. Tu despensa, tus recetas guardadas y la compra sí funcionan.'};
     const images=files&&files.length?await Promise.all(files.slice(0,lim.images.maxCount).map(prep)):[];
     const {data:{session}}=await sb.auth.getSession();
     if(!session)throw{msg:'Tu sesión ha caducado. Vuelve a entrar.'};
@@ -1134,7 +1160,7 @@ $('#fAuth').onsubmit=async e=>{
   }catch(err){st.className='status err';st.textContent=err.message}
   finally{btn.disabled=false}
 };
-$('#salir').onclick=()=>sb.auth.signOut();
+$('#salir').onclick=()=>{if(uid)borraLocal(uid);sb.auth.signOut()};
 let recuperando=false;
 $('#borrarHint').hidden=location.hash!=='#borrar-cuenta';
 $('#olvido').onclick=async()=>{
@@ -1162,7 +1188,7 @@ $('#bBorrar').onclick=async()=>{
     const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error();
     const r=await fetch(SB_URL+'/functions/v1/borrar-cuenta',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:'{}'});
     if(!r.ok)throw new Error();
-    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}
+    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}borraLocal(uid);
     await sb.auth.signOut();history.replaceState(null,'',location.pathname);
     $('#stAuth').className='status';$('#stAuth').textContent='Tu cuenta y todos tus datos se han borrado.';$('#borrarHint').hidden=true;
   }catch(err){st.className='status err';st.textContent='No se pudo borrar la cuenta. Revisa la conexión y vuelve a intentarlo.';$('#bBorrar').disabled=false}
@@ -1476,9 +1502,16 @@ pintaVozPerfil();setTimeout(pintaVozPerfil,800);
 
 async function cargar(user){
   uid=user.id;
-  const {data,error}=await sb.from('user_data').select('key,data');
-  if(error){$('#carga').hidden=false;$('#carga').textContent='No se pudieron cargar tus datos. Revisa la conexión y recarga.';return}
-  (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
+  const local=leeLocal(kDatos()),pend=pendientes();
+  let data=null,error=null;
+  try{if(!enLinea())throw new Error('offline');({data,error}=await sb.from('user_data').select('key,data'))}catch(e){error=e}
+  if(error&&!local){$('#carga').hidden=false;$('#carga').textContent='No se pudieron cargar tus datos. Revisa la conexión y recarga.';return}
+  if(error){Object.keys(S).forEach(k=>{if(local[k])S[k]=Object.assign(S[k],local[k])})}
+  else{
+    (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
+    if(local)pend.forEach(k=>{if(S[k]&&local[k])S[k]=Object.assign(S[k],local[k])});
+  }
+  guardaLocal();pintaOff();if(!error)sincroniza();
   if(!S.cocina.basicosOff)S.cocina.basicosOff=[];
   if(S.cocina.perfil.gustos==null)S.cocina.perfil.gustos='';
   if(!S.cocina.v3){['Cebolla','Patatas','Pimientos'].forEach(x=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(x)))S.cocina.basicos.push(x)});S.cocina.basicos=S.cocina.basicos.filter(b=>norm(b)!=='agua');S.cocina.v3=true;save('cocina')}
@@ -1495,6 +1528,11 @@ async function cargar(user){
   if(h==='borrar-cuenta'||recuperando){go('perfil');if(recuperando){recuperando=false;$('#nPass').focus();toast('Escribe tu nueva contraseña')}else{$('#borrarBox').open=true;$('#borrarBox').scrollIntoView({block:'center'})}return}
   go(['cocinar','cocina','compra','tiendas','recetario','perfil'].includes(h)?h:(perfilCompleto()?'cocinar':'cocina'));
 }
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
+    try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 1.05 A)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+}else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 let cargado=null;
 sb.auth.onAuthStateChange((evt,session)=>{
   if(evt==='PASSWORD_RECOVERY'){recuperando=true;if(uid){recuperando=false;go('perfil');$('#nPass').focus();toast('Escribe tu nueva contraseña')}}
