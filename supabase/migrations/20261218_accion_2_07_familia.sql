@@ -1,5 +1,5 @@
 -- Acción 2.07 · Modo familiar: un familiar (p. ej. un hijo) ayuda con la cocina de otra persona.
--- PENDIENTE DE APROBACIÓN DE ÁNGEL. Solo añade cosas: no cambia ni borra datos existentes.
+-- APLICADA el 18/12/2026 con la aprobación de Ángel. Solo añade cosas: no cambia ni borra datos existentes.
 -- Cómo funciona:
 --   1) La persona dueña de la cocina crea un código de familia (válido 48 horas, de un solo uso).
 --   2) El familiar lo escribe en su app y queda unido: puede ver y cambiar su cocina, despensa, compra y recetario.
@@ -26,6 +26,7 @@ create table if not exists public.familia_codigos (
   owner_id uuid not null references auth.users(id) on delete cascade,
   expires_at timestamptz not null default now() + interval '48 hours'
 );
+create index if not exists familia_codigos_owner on public.familia_codigos (owner_id);
 alter table public.familia_codigos enable row level security;  -- sin políticas: solo desde las funciones de abajo
 
 -- Quien ayuda puede leer y cambiar los datos de la cocina que ayuda (no borrarlos)
