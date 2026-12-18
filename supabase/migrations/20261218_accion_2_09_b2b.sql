@@ -1,5 +1,5 @@
 -- Acción 2.09 · Versión para empresas, ETT, residencias y universidades (primera parte).
--- PENDIENTE DE APROBACIÓN DE ÁNGEL. Solo añade cosas: no cambia ni borra datos existentes.
+-- APLICADA el 18/12/2026 con la aprobación de Ángel (y función registro v3 desplegada). Solo añade cosas: no cambia ni borra datos existentes.
 -- - Cada cliente (organización) tiene su nombre, su color, un logo o emoji, un mensaje de bienvenida
 --   y un código de acceso con un máximo de personas.
 -- - Con ese código, una persona crea su cuenta (función registro) o se une desde Perfil si ya la tiene.
