@@ -15,3 +15,8 @@ Publicada en https://conloquehay.vercel.app
 - Los datos del usuario se copian en el móvil (`localStorage`, clave `clqh_datos_<id>`).
   Lo que se cambia sin conexión queda pendiente (`clqh_pend_<id>`) y se sube al volver internet.
 - La copia del móvil se borra al cerrar sesión o al borrar la cuenta.
+
+## Modo familiar (Acción 2.07)
+
+- Migración `supabase/migrations/20261218_accion_2_07_familia.sql` (tablas `familia` y `familia_codigos`, funciones `crear_codigo_familia`, `unirse_familia`, `mi_familia`, y políticas para que quien ayuda lea y cambie `user_data` de esa cocina, sin poder borrarla).
+- En la app: Perfil → Modo familiar. La cocina que se está viendo se guarda en `sessionStorage` (`clqh_cocina`).

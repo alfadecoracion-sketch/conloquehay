@@ -168,6 +168,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
 
 <main>
 <div class="offbar" id="offBar" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg><span id="offTxt">Sin conexión. Ves lo guardado en este móvil; los cambios se guardarán al volver internet.</span></div>
+<div class="offbar famBar" id="famBar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.3-4.5 3-4.5s4 2 4 4.5"/></svg><span id="famTxt" style="flex:1"></span><button type="button" id="famVolver" style="min-height:40px;padding:6px 14px;background:#fff">Volver a la mía</button></div>
 <p class="status" id="carga">Abriendo tu cocina…</p>
 <!-- ============ ACCESO ============ -->
 <section class="view" id="v-auth">
@@ -311,7 +312,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card">
   <div class="perfhd"><span class="avbig" id="perfAv" aria-hidden="true">?</span><div><h2 id="perfNom">Tu perfil</h2><p class="hint" style="margin:0" id="cuentaInfo"></p></div></div>
   <h3>Tus datos</h3>
-  <p class="hint" style="margin-top:0">Se guardan en tu cuenta y solo los ves tú.</p>
+  <p class="hint" style="margin-top:0">Se guardan en tu cuenta. Solo los ves tú y los familiares a los que des un código.</p>
   <div class="grid2">
    <div><label class="f" for="pNom">Nombre</label><input type="text" id="pNom" autocomplete="given-name"></div>
    <div><label class="f" for="pCom">Comensales habituales</label><input type="number" id="pCom" min="1" max="20" value="2"></div>
@@ -324,6 +325,14 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card"><h2>Invita a tu familia y amigos</h2><p class="hint">Les llega el enlace de la app y el código para crear su cuenta.</p>
   <div class="row"><a id="invWa" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:700;text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2z"/></svg>Enviar por WhatsApp</a><button id="invMas" hidden>Otras apps</button><button id="invCopiar">Copiar mensaje</button></div>
   <p class="status" id="stInv"></p></div>
+ <div class="card" id="famCard"><h2>Modo familiar</h2>
+  <p class="hint">Un hijo, una hija o quien tú quieras puede ayudarte con tu cocina desde su móvil: añadir lo que hay en la nevera, preparar la compra o el menú. Necesita tener su propia cuenta en la app.</p>
+  <div class="row"><button type="button" class="oli" id="famCrear">Dar un código a un familiar</button></div>
+  <div id="famCodigo" hidden style="margin-top:10px"></div>
+  <details style="margin-top:12px"><summary>Quiero ayudar a un familiar</summary>
+   <form class="row" id="famUnir" style="margin-top:8px"><input type="text" id="famIn" placeholder="Código de 6 letras" maxlength="6" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></details>
+  <div id="famLista" style="margin-top:10px"></div>
+  <p class="status" id="stFam"></p></div>
  <div class="card" id="facilCard"><h2>Modo fácil</h2>
   <p class="hint">Letra más grande, más contraste y un solo botón: «¿Qué como hoy?». Las recetas se pueden escuchar en voz alta.</p>
   <label class="fc swt"><input type="checkbox" id="pFacil"> <span>Usar el modo fácil</span></label></div>
@@ -441,7 +450,7 @@ nav.tabs button{border:0;border-radius:12px;background:none;display:flex;flex-di
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--saf)}
 .ahorro .cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}.ahorro .cifra{background:var(--oliS);border-radius:12px;padding:12px 14px}.ahorro .cifra b{display:block;font-size:28px;line-height:1.1;color:var(--tom)}.ahorro .cifra span{font-size:14px;color:var(--mute)}.ahorro .salv{background:#fff6d6;border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:600}
-.offbar{position:sticky;top:0;z-index:25;display:flex;gap:10px;align-items:center;background:var(--saf);color:var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.35}.offbar svg{width:22px;height:22px;flex:none}
+.offbar{position:sticky;top:0;z-index:25;display:flex;gap:10px;align-items:center;background:var(--saf);color:var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.35}.famBar{background:var(--oliS);top:auto}.offbar svg{width:22px;height:22px;flex:none}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -523,7 +532,7 @@ const S={cocina:{perfil:{nombre:'',comensales:2,nivel:'medio',restricciones:'',g
 const SB_URL='https://brfimhrabwvfiyekuias.supabase.co',SB_KEY='sb_publishable_oRp7penCwAMdX0aPCiNRaw_HPY61Zrj';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const lim={images:{maxCount:6}};
-let uid=null,lsScan=null,cadCtx=null,sals=[],salObj=[],lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
+let uid=null,dueno=null,duenoNom='',lsScan=null,cadCtx=null,sals=[],salObj=[],lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const NIV={principiante:'Principiante',medio:'Me defiendo',avanzado:'Avanzado'};
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.6 7.4 4 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3 0 5.4 2.9 4 6.3C19 15.6 12 20 12 20z"/></svg>';
@@ -532,12 +541,12 @@ const queue={};
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 function ev(tipo,datos){if(!uid)return;try{sb.from('events').insert({tipo,datos:datos||{}}).then(()=>{},()=>{})}catch(e){}}
 /* ---------- copia en el móvil y modo sin conexión (Acción 1.05) ---------- */
-const kDatos=()=>'clqh_datos_'+uid,kPend=()=>'clqh_pend_'+uid,seq={};
+const kDatos=()=>'clqh_datos_'+(dueno||uid),kPend=()=>'clqh_pend_'+(dueno||uid),seq={};
 function leeLocal(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function guardaLocal(){if(!uid)return;try{localStorage.setItem(kDatos(),JSON.stringify(S))}catch(e){}}
 function pendientes(){return leeLocal(kPend())||[]}
 function marcaPend(k,on){if(!uid)return;try{const p=pendientes().filter(x=>x!==k);if(on)p.push(k);localStorage.setItem(kPend(),JSON.stringify(p))}catch(e){}pintaOff()}
-function borraLocal(id){try{localStorage.removeItem('clqh_datos_'+id);localStorage.removeItem('clqh_pend_'+id)}catch(e){}}
+function borraLocal(){try{Object.keys(localStorage).filter(k=>/^clqh_(datos|pend)_/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('clqh_cocina')}catch(e){}}
 const enLinea=()=>navigator.onLine!==false;
 function pintaOff(){
   const b=$('#offBar');if(!b)return;
@@ -549,11 +558,11 @@ function save(k){
   const body=JSON.parse(JSON.stringify(S[k]));
   if(!uid)return;
   guardaLocal();marcaPend(k,true);
-  const n=seq[k]=(seq[k]||0)+1,id=uid;
+  const n=seq[k]=(seq[k]||0)+1,id=uid,dn=dueno||uid;
   queue[k]=(queue[k]||Promise.resolve()).then(async()=>{
     if(!uid||uid!==id)return;
     if(!enLinea())throw {offline:true};
-    const {error}=await sb.from('user_data').upsert({user_id:uid,key:k,data:body,updated_at:new Date().toISOString()});
+    const {error}=await sb.from('user_data').upsert({user_id:dn,key:k,data:body,updated_at:new Date().toISOString()});
     if(error)throw error;
     if(seq[k]===n)marcaPend(k,false);
   }).catch(e=>{if(enLinea()&&!(e&&e.offline))toast('No se pudo guardar. Se guardará al volver la conexión.');pintaOff()});
@@ -1228,7 +1237,7 @@ $('#fAuth').onsubmit=async e=>{
   }catch(err){st.className='status err';st.textContent=err.message}
   finally{btn.disabled=false}
 };
-$('#salir').onclick=()=>{if(uid)borraLocal(uid);sb.auth.signOut()};
+$('#salir').onclick=()=>{borraLocal();sb.auth.signOut()};
 let recuperando=false;
 $('#borrarHint').hidden=location.hash!=='#borrar-cuenta';
 $('#olvido').onclick=async()=>{
@@ -1256,7 +1265,7 @@ $('#bBorrar').onclick=async()=>{
     const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error();
     const r=await fetch(SB_URL+'/functions/v1/borrar-cuenta',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:'{}'});
     if(!r.ok)throw new Error();
-    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}borraLocal(uid);
+    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}borraLocal();
     await sb.auth.signOut();history.replaceState(null,'',location.pathname);
     $('#stAuth').className='status';$('#stAuth').textContent='Tu cuenta y todos tus datos se han borrado.';$('#borrarHint').hidden=true;
   }catch(err){st.className='status err';st.textContent='No se pudo borrar la cuenta. Revisa la conexión y vuelve a intentarlo.';$('#bBorrar').disabled=false}
@@ -1570,22 +1579,24 @@ pintaVozPerfil();setTimeout(pintaVozPerfil,800);
 
 
 async function cargar(user){
-  uid=user.id;
+  uid=user.id;dueno=uid;duenoNom='';
+  try{const c=JSON.parse(sessionStorage.getItem('clqh_cocina')||'null');if(c&&c.id&&c.id!==uid){dueno=c.id;duenoNom=c.nombre||'tu familiar'}}catch(e){}
+  if(dueno!==uid&&enLinea()){const {data:f,error:fe}=await sb.rpc('mi_familia');if(!fe&&!(f||[]).some(x=>x.soy==='ayudante'&&x.owner_id===dueno)){dueno=uid;duenoNom='';try{sessionStorage.removeItem('clqh_cocina')}catch(e){}}}
   const local=leeLocal(kDatos()),pend=pendientes();
   let data=null,error=null;
-  try{if(!enLinea())throw new Error('offline');({data,error}=await sb.from('user_data').select('key,data'))}catch(e){error=e}
+  try{if(!enLinea())throw new Error('offline');({data,error}=await sb.from('user_data').select('key,data').eq('user_id',dueno))}catch(e){error=e}
   if(error&&!local){$('#carga').hidden=false;$('#carga').textContent='No se pudieron cargar tus datos. Revisa la conexión y recarga.';return}
   if(error){Object.keys(S).forEach(k=>{if(local[k])S[k]=Object.assign(S[k],local[k])})}
   else{
     (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
     if(local)pend.forEach(k=>{if(S[k]&&local[k])S[k]=Object.assign(S[k],local[k])});
   }
-  guardaLocal();pintaOff();if(!error)sincroniza();
+  guardaLocal();pintaOff();pintaFamBar();if(!error)sincroniza();pintaFamilia();
   if(!S.cocina.basicosOff)S.cocina.basicosOff=[];
   if(S.cocina.perfil.gustos==null)S.cocina.perfil.gustos='';
   if(!S.cocina.v3){['Cebolla','Patatas','Pimientos'].forEach(x=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(x)))S.cocina.basicos.push(x)});S.cocina.basicos=S.cocina.basicos.filter(b=>norm(b)!=='agua');S.cocina.v3=true;save('cocina')}
   const nom=user.user_metadata&&user.user_metadata.nombre;
-  if(nom&&!S.cocina.perfil.nombre){S.cocina.perfil.nombre=nom;save('cocina')}
+  if(nom&&!S.cocina.perfil.nombre&&dueno===uid){S.cocina.perfil.nombre=nom;save('cocina')}
   $('#cuentaInfo').textContent='Has entrado como '+user.email;
   if(S.cocina.perfil.facil!=null)setFacil(S.cocina.perfil.facil);
   $('#carga').hidden=true;$('#nav').hidden=false;$('#bUser').hidden=false;
@@ -1602,6 +1613,48 @@ if('serviceWorker' in navigator){
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
     $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 1.05 A)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
+/* ---------- modo familiar (Acción 2.07) ---------- */
+function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
+function cambiaCocina(id,nombre){try{if(id&&id!==uid)sessionStorage.setItem('clqh_cocina',JSON.stringify({id,nombre}));else sessionStorage.removeItem('clqh_cocina')}catch(e){}ev('familia_cambia',{ayudando:!!(id&&id!==uid)});location.hash='cocinar';location.reload()}
+$('#famVolver').onclick=()=>cambiaCocina(null);
+const famErr=e=>{const m=String(e&&e.message||'');return /no válido/.test(m)?'Ese código no vale o ha caducado. Pide uno nuevo.':/propio/.test(m)?'Ese es tu propio código: dáselo a tu familiar.':/demasiados/.test(m)?'Esa cocina ya tiene 5 familiares.':/function|schema|does not exist|404/i.test(m)?'El modo familiar aún no está activado en el servidor.':'No se pudo. Revisa la conexión y vuelve a intentarlo.'};
+async function pintaFamilia(){
+  const box=$('#famLista');if(!box||!uid||!enLinea())return;
+  const {data,error}=await sb.rpc('mi_familia');if(error){box.innerHTML='';return}
+  const ayud=(data||[]).filter(x=>x.soy==='dueño'),coc=(data||[]).filter(x=>x.soy==='ayudante');
+  box.innerHTML=(ayud.length?`<h3 style="font-size:17px;margin:8px 0 4px">Te ayudan</h3>${ayud.map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.nombre)}</span><button type="button" class="lnk" data-famq="${esc(x.helper_id)}" data-famn="${esc(x.nombre)}">Quitar</button></div>`).join('')}`:'')+
+   (coc.length?`<h3 style="font-size:17px;margin:12px 0 4px">Cocinas que ayudas</h3>${coc.map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.nombre)}</span><span class="row" style="gap:4px">${dueno===x.owner_id?'<b style="font-size:14px">Ahora estás aquí</b>':`<button type="button" class="pri" data-famv="${esc(x.owner_id)}" data-famn="${esc(x.nombre)}">Abrir su cocina</button>`}<button type="button" class="lnk" data-famd="${esc(x.owner_id)}" data-famn="${esc(x.nombre)}">Dejar de ayudar</button></span></div>`).join('')}`:'')+
+   (dueno!==uid?`<div class="row" style="margin-top:10px"><button type="button" id="famMia">Volver a mi cocina</button></div>`:'');
+}
+$('#famCrear').onclick=async()=>{
+  const st=$('#stFam');st.className='status';st.textContent='Creando código…';
+  const {data,error}=await sb.rpc('crear_codigo_familia');
+  if(error||!data){st.className='status err';st.textContent=famErr(error);return}
+  st.textContent='';const t=`Hola, te he dado acceso a mi cocina en «Con lo que hay» para que me ayudes. Entra en la app → Perfil → Modo familiar → «Quiero ayudar a un familiar» y escribe este código: ${data}\n(Vale 48 horas.)`;
+  const c=$('#famCodigo');c.hidden=false;c.innerHTML=`<p style="margin:0 0 6px">Código para tu familiar (vale 48 horas y una sola vez):</p><p style="font-size:30px;font-weight:800;letter-spacing:4px;margin:0 0 8px;color:var(--tom)">${esc(data)}</p><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:600;text-decoration:none">Enviar por WhatsApp</a>`;
+  ev('familia_codigo');
+};
+$('#famUnir').onsubmit=async e=>{
+  e.preventDefault();const v=$('#famIn').value.trim().toUpperCase(),st=$('#stFam');if(v.length<6){st.className='status err';st.textContent='El código tiene 6 letras o números.';return}
+  st.className='status';st.textContent='Uniéndote…';
+  const {data,error}=await sb.rpc('unirse_familia',{p_code:v});
+  if(error||!data){st.className='status err';st.textContent=famErr(error);return}
+  $('#famIn').value='';ev('familia_unirse');
+  const {data:f}=await sb.rpc('mi_familia');const x=(f||[]).find(y=>y.owner_id===data);
+  st.textContent='¡Listo! Ya puedes ayudar en su cocina.';pintaFamilia();
+  if(confirm(`Ya estás unido a la cocina de ${x?x.nombre:'tu familiar'}. ¿Quieres abrirla ahora?`))cambiaCocina(data,x?x.nombre:'');
+};
+$('#famLista').addEventListener('click',async e=>{
+  const v=e.target.closest('[data-famv]'),q=e.target.closest('[data-famq]'),d=e.target.closest('[data-famd]'),m=e.target.closest('#famMia');
+  if(m){cambiaCocina(null);return}
+  if(v){cambiaCocina(v.dataset.famv,v.dataset.famn);return}
+  const b=q||d;if(!b)return;
+  const n=b.dataset.famn;if(!confirm(q?`¿Quitar a ${n}? Ya no podrá ver ni cambiar tu cocina.`:`¿Dejar de ayudar a ${n}? Ya no verás su cocina.`))return;
+  const {error}=q?await sb.from('familia').delete().eq('owner_id',uid).eq('helper_id',q.dataset.famq):await sb.from('familia').delete().eq('owner_id',d.dataset.famd).eq('helper_id',uid);
+  if(error){$('#stFam').className='status err';$('#stFam').textContent=famErr(error);return}
+  ev('familia_quitar');if(d&&dueno===d.dataset.famd){cambiaCocina(null);return}
+  pintaFamilia();
+});
 let cargado=null;
 sb.auth.onAuthStateChange((evt,session)=>{
   if(evt==='PASSWORD_RECOVERY'){recuperando=true;if(uid){recuperando=false;go('perfil');$('#nPass').focus();toast('Escribe tu nueva contraseña')}}
