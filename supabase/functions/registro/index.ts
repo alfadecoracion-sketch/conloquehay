@@ -21,6 +21,20 @@ Deno.serve(async (req) => {
   if (!codigo) return json({ error: 'Falta el código de invitación.' }, 400);
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+
+  // Acción 2.09: código de una organización cliente (empresa, ETT, residencia…)
+  const { data: org } = await admin.rpc('org_por_codigo', { p_code: codigo });
+  if (org) {
+    const { data: u, error: eo } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { nombre } });
+    if (eo || !u?.user) {
+      const ya = /already|registered|exists/i.test(eo?.message || '');
+      return json({ error: ya ? 'Ya existe una cuenta con ese correo. Entra y escribe el código en Perfil.' : 'No se pudo crear la cuenta.' }, ya ? 409 : 500);
+    }
+    const { error: em } = await admin.from('org_miembros').insert({ org_id: org, user_id: u.user.id });
+    if (em) console.error('org_miembros', em.message);
+    return json({ ok: true, org: true });
+  }
+
   const { data: ok, error: e1 } = await admin.rpc('consume_invite', { p_code: codigo });
   if (e1) return json({ error: 'No se pudo comprobar el código.' }, 500);
   if (!ok) return json({ error: 'El código de invitación no es válido o ya se ha agotado.' }, 403);

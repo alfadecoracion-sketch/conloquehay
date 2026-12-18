@@ -20,3 +20,9 @@ Publicada en https://conloquehay.vercel.app
 
 - Migración `supabase/migrations/20261218_accion_2_07_familia.sql` (tablas `familia` y `familia_codigos`, funciones `crear_codigo_familia`, `unirse_familia`, `mi_familia`, y políticas para que quien ayuda lea y cambie `user_data` de esa cocina, sin poder borrarla).
 - En la app: Perfil → Modo familiar. La cocina que se está viendo se guarda en `sessionStorage` (`clqh_cocina`).
+
+## Versión para empresas y centros (Acción 2.09, primera parte)
+
+- Migración `supabase/migrations/20261218_accion_2_09_b2b.sql`: `organizaciones` (nombre, color, logo, mensaje, código, máximo de personas) y `org_miembros`. Funciones `mi_org`, `unirse_org`, `salir_org` y `panel_org` (solo totales y solo con 5 personas o más).
+- La función `registro` acepta también el código de una organización.
+- Alta de clientes a mano: `supabase/b2b_alta_cliente.sql` (no subir códigos reales).

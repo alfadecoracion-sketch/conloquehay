@@ -42,6 +42,8 @@ input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;b
 .top .in{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}
 .top h1{font-size:22px;font-weight:800;line-height:1.1}.top p{margin:2px 0 0;opacity:.9;font-size:14px;font-weight:500}.top .tt{flex:1}
 .top .logo{flex:none;width:46px;height:46px}
+.orgTag{display:inline-flex;align-items:center;gap:6px;margin-top:4px;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 10px 2px 4px;font-size:13px;font-weight:700}.orgTag img{width:20px;height:20px;border-radius:50%;object-fit:cover;background:#fff}.orgTag i{font-style:normal;font-size:16px;line-height:1}
+.orgMsg{border-left:6px solid var(--tom)}.panelOrg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.panelOrg div{background:var(--oliS);border-radius:10px;padding:10px 12px}.panelOrg b{display:block;font-size:22px;color:var(--tom)}.panelOrg span{font-size:13px;color:var(--mute)}
 .vp{opacity:0;animation:vapor 2.7s ease-in-out infinite}.vp2{animation-delay:.9s}.vp3{animation-delay:1.8s}
 @keyframes vapor{0%{opacity:0;transform:translateY(3px)}35%{opacity:.95}100%{opacity:0;transform:translateY(-8px)}}
 .user{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--saf);border:2px solid #fff;color:var(--navy);font-weight:800;font-size:18px}
@@ -162,7 +164,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
 
 <header class="top"><svg class="tiles" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="tile" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#ffffff" fill-opacity="0.08"/><path d="M11 2l9 9-9 9-9-9z" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.2"/><circle cx="11" cy="11" r="2.6" fill="#f2b705"/></pattern></defs><rect width="100%" height="22" fill="url(#tile)"/></svg><div class="in">
 <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path class="vp" d="M18 14c-2-3 2-5 0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="vp vp2" d="M24 13c-2-3 2-5 0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="vp vp3" d="M30 14c-2-3 2-5 0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 22h32v12a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="#fff"/><path d="M6 22h36" stroke="#f2b705" stroke-width="3" stroke-linecap="round"/><path d="M8 27H3M40 27h5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 31h18" stroke="#dfe7f7" stroke-width="2" stroke-linecap="round"/></svg>
-<div class="tt"><h1>Con lo que hay</h1><p id="saludo">Recetas completas con tu despensa y tu cocina</p></div>
+<div class="tt"><h1>Con lo que hay</h1><span class="orgTag" id="orgTag" hidden></span><p id="saludo">Recetas completas con tu despensa y tu cocina</p></div>
 <button type="button" class="user" id="bUser" aria-label="Mi perfil" hidden><span id="userAv">?</span></button>
 </div></header>
 
@@ -177,7 +179,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
   <form id="fAuth">
    <div id="soloUp" hidden>
     <label class="f" for="aNom">Tu nombre</label><input type="text" id="aNom" autocomplete="given-name" style="margin-bottom:12px">
-    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó" style="margin-bottom:12px">
+    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó, tu empresa o tu centro" style="margin-bottom:12px">
    </div>
    <label class="f" for="aMail">Correo electrónico</label><input type="email" id="aMail" autocomplete="email" required style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);margin-bottom:12px">
    <label class="f" for="aPass">Contraseña</label><div style="position:relative"><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 52px 10px 12px;background:#fff"><button type="button" id="verPass" aria-label="Mostrar contraseña" aria-pressed="false" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M3 3l18 18" style="display:none"/></svg></button></div>
@@ -193,6 +195,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
 
 <!-- ============ COCINAR ============ -->
 <section class="view" id="v-cocinar">
+ <div class="card orgMsg" id="orgMsg" hidden><p style="margin:0" id="orgMsgTxt"></p></div>
  <div class="card hoy" id="hoyCard">
   <button type="button" class="hoyBtn" id="bHoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg><span>¿Qué como hoy?</span></button>
   <p class="hint" id="hoyHint">Te propongo una receta fácil con lo que tienes en casa.</p>
@@ -325,6 +328,11 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card"><h2>Invita a tu familia y amigos</h2><p class="hint">Les llega el enlace de la app y el código para crear su cuenta.</p>
   <div class="row"><a id="invWa" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:700;text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2z"/></svg>Enviar por WhatsApp</a><button id="invMas" hidden>Otras apps</button><button id="invCopiar">Copiar mensaje</button></div>
   <p class="status" id="stInv"></p></div>
+ <div class="card" id="orgCard"><h2 id="orgCardT">¿Tu empresa o centro te ha dado un código?</h2>
+  <div id="orgSin"><p class="hint">Si tu empresa, tu residencia o tu universidad usa «Con lo que hay», escribe aquí su código. Ellos nunca ven lo que cocinas ni lo que tienes en casa.</p>
+   <form class="row" id="orgUnir"><input type="text" id="orgIn" placeholder="Código, p. ej. EMPRESA-2027" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></div>
+  <div id="orgCon" hidden><p class="hint" id="orgCon1"></p><div id="orgPanel"></div><div class="row" style="margin-top:8px"><button type="button" class="lnk" id="orgSalir">Salir de la organización</button></div></div>
+  <p class="status" id="stOrg"></p></div>
  <div class="card" id="famCard"><h2>Modo familiar</h2>
   <p class="hint">Un hijo, una hija o quien tú quieras puede ayudarte con tu cocina desde su móvil: añadir lo que hay en la nevera, preparar la compra o el menú. Necesita tener su propia cuenta en la app.</p>
   <div class="row"><button type="button" class="oli" id="famCrear">Dar un código a un familiar</button></div>
@@ -1591,7 +1599,7 @@ async function cargar(user){
     (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
     if(local)pend.forEach(k=>{if(S[k]&&local[k])S[k]=Object.assign(S[k],local[k])});
   }
-  guardaLocal();pintaOff();pintaFamBar();if(!error)sincroniza();pintaFamilia();
+  guardaLocal();pintaOff();pintaFamBar();if(!error)sincroniza();pintaFamilia();cargaOrg();
   if(!S.cocina.basicosOff)S.cocina.basicosOff=[];
   if(S.cocina.perfil.gustos==null)S.cocina.perfil.gustos='';
   if(!S.cocina.v3){['Cebolla','Patatas','Pimientos'].forEach(x=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(x)))S.cocina.basicos.push(x)});S.cocina.basicos=S.cocina.basicos.filter(b=>norm(b)!=='agua');S.cocina.v3=true;save('cocina')}
@@ -1655,12 +1663,51 @@ $('#famLista').addEventListener('click',async e=>{
   ev('familia_quitar');if(d&&dueno===d.dataset.famd){cambiaCocina(null);return}
   pintaFamilia();
 });
+/* ---------- versión para empresas y centros (Acción 2.09) ---------- */
+let ORG=null;
+function oscurece(hex){let [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const lum=()=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};let n=0;while(1.05/(lum()+.05)<4.5&&n<40){r=Math.round(r*.92);g=Math.round(g*.92);b=Math.round(b*.92);n++}return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function aplicaOrg(o){
+  ORG=o||null;const root=document.documentElement.style,tag=$('#orgTag');
+  if(o&&/^#[0-9a-f]{6}$/i.test(o.color||'')){const c=oscurece(o.color);root.setProperty('--tom',c);root.setProperty('--oli',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
+  else{root.removeProperty('--tom');root.removeProperty('--oli');const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#1d3f8f'}
+  tag.hidden=!o;if(o){const l=o.logo||'';tag.innerHTML=(/^https:\/\//.test(l)?`<img src="${esc(l)}" alt="">`:l?`<i aria-hidden="true">${esc(l.slice(0,4))}</i>`:'')+`<span>${esc(o.nombre)}</span>`}
+  $('#orgMsg').hidden=!(o&&o.mensaje);if(o&&o.mensaje)$('#orgMsgTxt').textContent=o.mensaje;
+  $('#orgSin').hidden=!!o;$('#orgCon').hidden=!o;$('#orgCardT').textContent=o?'Tu empresa o centro':'¿Tu empresa o centro te ha dado un código?';
+  if(o){$('#orgCon1').textContent=`Usas la app a través de ${o.nombre}. Ellos nunca ven lo que cocinas ni lo que tienes en casa: como mucho, totales de todo el grupo y sin nombres.`;$('#orgSalir').textContent=`Salir de ${o.nombre}`}
+  try{if(o)localStorage.setItem('clqh_org_'+uid,JSON.stringify(o));else localStorage.removeItem('clqh_org_'+uid)}catch(e){}
+  pintaPanelOrg();
+}
+async function cargaOrg(){
+  try{const c=JSON.parse(localStorage.getItem('clqh_org_'+uid)||'null');if(c)aplicaOrg(c)}catch(e){}
+  if(!enLinea())return;
+  const {data,error}=await sb.rpc('mi_org');if(error)return;
+  aplicaOrg((data||[])[0]||null);
+}
+async function pintaPanelOrg(){
+  const box=$('#orgPanel');box.innerHTML='';if(!ORG||ORG.rol!=='responsable'||!enLinea())return;
+  const {data,error}=await sb.rpc('panel_org',{dias:30});if(error||!data||!data[0])return;const d=data[0];
+  const num=v=>v==null?'—':Number(v).toLocaleString('es-ES');
+  box.innerHTML=`<h3 style="font-size:18px;margin:6px 0 2px">Panel de ${esc(ORG.nombre)} · últimos 30 días</h3><p class="hint" style="margin:0">Solo totales del grupo, sin nombres.${d.activas==null?` Los datos salen cuando haya al menos ${d.minimo} personas (ahora ${num(d.personas)}).`:''}</p>
+  <div class="panelOrg"><div><b>${num(d.personas)}</b><span>personas dadas de alta</span></div><div><b>${num(d.activas)}</b><span>han usado la app</span></div><div><b>${num(d.recetas_pedidas)}</b><span>veces pidieron recetas</span></div><div><b>${num(d.recetas_terminadas)}</b><span>recetas cocinadas</span></div><div><b>${d.kg_aprovechados==null?'—':num(d.kg_aprovechados)+' kg'}</b><span>de comida aprovechada</span></div><div><b>${d.euros_aprovechados==null?'—':num(d.euros_aprovechados)+' €'}</b><span>que no se tiraron</span></div></div>`;
+}
+$('#orgUnir').onsubmit=async e=>{
+  e.preventDefault();const v=$('#orgIn').value.trim().toUpperCase(),st=$('#stOrg');if(v.length<6){st.className='status err';st.textContent='El código tiene al menos 6 letras o números.';return}
+  st.className='status';st.textContent='Comprobando el código…';
+  const {data,error}=await sb.rpc('unirse_org',{p_code:v});
+  if(error){const m=String(error.message||'');st.className='status err';st.textContent=/ya perteneces/.test(m)?'Ya estás en una organización. Sal de ella primero.':/no válido/.test(m)?'Ese código no vale, está completo o ya no está activo.':/function|schema|does not exist|404/i.test(m)?'Esta función aún no está activada en el servidor.':'No se pudo. Revisa la conexión y vuelve a intentarlo.';return}
+  $('#orgIn').value='';st.textContent=`¡Listo! Ya estás en ${data}.`;ev('org_unirse');cargaOrg();
+};
+$('#orgSalir').onclick=async()=>{
+  if(!ORG||!confirm(`¿Salir de ${ORG.nombre}? Tus datos y tus recetas se quedan contigo.`))return;
+  const {error}=await sb.rpc('salir_org');if(error){$('#stOrg').className='status err';$('#stOrg').textContent='No se pudo. Revisa la conexión.';return}
+  ev('org_salir');aplicaOrg(null);$('#stOrg').className='status';$('#stOrg').textContent='Has salido. La app vuelve a sus colores de siempre.';
+};
 let cargado=null;
 sb.auth.onAuthStateChange((evt,session)=>{
   if(evt==='PASSWORD_RECOVERY'){recuperando=true;if(uid){recuperando=false;go('perfil');$('#nPass').focus();toast('Escribe tu nueva contraseña')}}
   const u=session&&session.user;
   if(u&&cargado!==u.id){cargado=u.id;setTimeout(()=>cargar(u),0)}
-  if(!u){cargado=null;uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
+  if(!u){cargado=null;if(ORG)aplicaOrg(null);uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
 });
 }
 </script>
