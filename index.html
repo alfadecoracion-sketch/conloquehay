@@ -10,8 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/fuentes.css">
 <style>
 /* VOICE: fresco, claro y mediterráneo (estilo B · Azulejo).
    IDEA: una cocina de azulejos: ordenada, luminosa y fácil de leer.
@@ -29,6 +28,7 @@ button.pri{background:var(--tom);border-color:var(--tom);color:#fff}button.oli{b
 button:disabled{opacity:.5;cursor:default}
 button.lnk{background:none;border:0;padding:6px 4px;min-height:44px;color:var(--navy);text-decoration:underline;font-weight:600}
 button.dan{background:#fff;border-color:var(--tom);color:var(--tom)}button.dan.on{background:var(--tom);color:#fff}
+.acepto{align-items:flex-start;font-size:15px}.acepto input{margin-top:4px;flex:none}
 .cuenta details{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}.cuenta summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 12px;background:#fff}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -185,6 +185,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
    <div id="soloUp" hidden>
     <label class="f" for="aNom">Tu nombre</label><input type="text" id="aNom" autocomplete="given-name" style="margin-bottom:12px">
     <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó" style="margin-bottom:12px">
+    <label class="fc acepto" style="margin-bottom:12px"><input type="checkbox" id="aAcepto"> <span>He leído y acepto las <a href="condiciones.html" target="_blank" rel="noopener">condiciones de uso</a> y la <a href="privacidad.html" target="_blank" rel="noopener">política de privacidad</a>, y tengo 14 años o más.</span></label>
    </div>
    <label class="f" for="aMail">Correo electrónico</label><input type="email" id="aMail" autocomplete="email" required style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);margin-bottom:12px">
    <label class="f" for="aPass">Contraseña</label><div style="position:relative"><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 52px 10px 12px;background:#fff"><button type="button" id="verPass" aria-label="Mostrar contraseña" aria-pressed="false" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M3 3l18 18" style="display:none"/></svg></button></div>
@@ -195,7 +196,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
   <p class="status" id="stAuth"></p>
   <p class="hint" id="borrarHint" hidden>Para borrar tu cuenta, entra primero con tu correo y contraseña. Te llevaremos directamente a la opción de borrarla.</p>
  </div>
- <p class="hint" style="text-align:center">App de prueba privada. Tus datos solo los ves tú.</p>
+ <p class="hint" style="text-align:center">App de prueba privada. Tus datos solo los ves tú.<br><a href="privacidad.html">Privacidad</a> · <a href="condiciones.html">Condiciones de uso</a></p>
 </section>
 
 <!-- ============ COCINAR ============ -->
@@ -326,6 +327,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
    <div><label class="f" for="pNiv">Nivel en la cocina</label><select id="pNiv"><option value="principiante">Principiante</option><option value="medio" selected>Me defiendo</option><option value="avanzado">Avanzado</option></select></div>
    <div><label class="f" for="pRes">Alergias, dieta o lo que no comes</label><input type="text" id="pRes" placeholder="p. ej. sin gluten, nada de picante"></div>
   </div>
+  <p class="hint" style="margin:6px 0 0">Las alergias y la dieta pueden ser datos de salud. Antes de guardarlas te pedimos permiso, y solo se usan para proponerte recetas.</p>
   <div style="margin-top:12px"><label class="f" for="pGus">Lo que más te gusta comer</label><input type="text" id="pGus" placeholder="p. ej. guisos, pasta, pescado al horno, cocina mexicana"></div>
   <div class="row" style="margin-top:14px"><button class="oli" id="gPerfil">Guardar datos</button><span class="status" id="stPerfil" style="margin:0"></span></div>
  </div>
@@ -355,6 +357,11 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
    <p class="status" id="stPass"></p>
   </form>
   <div class="row"><button id="salir">Cerrar sesión</button></div>
+  <details id="saludBox"><summary>Tus datos de salud</summary>
+   <p class="hint" id="saludEstado"></p>
+   <div class="row"><button id="bRetirar">Retirar permiso de datos de salud</button></div>
+  </details>
+  <p class="hint" style="margin:12px 0 0"><a href="privacidad.html">Política de privacidad</a> · <a href="condiciones.html">Condiciones de uso</a></p>
   <details id="borrarBox"><summary>Borrar mi cuenta</summary>
    <p class="hint">Se borran para siempre tu cuenta, tu cocina, tu despensa, tu lista de la compra y tu recetario. No se puede deshacer.</p>
    <label class="f" for="confBorrar">Para confirmar, escribe BORRAR</label>
@@ -527,7 +534,7 @@ body.facil .pasos p{font-size:19px}
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="vendor/supabase.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -571,6 +578,14 @@ window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(!uid
 
 /* ---------- render ---------- */
 function perfilCompleto(){return S.cocina.equipos.length>0}
+/* ---------- permiso expreso para datos de salud (RGPD art. 9) ---------- */
+function permisoSalud(){const p=S.cocina.perfil;if(p.consSalud)return true;
+  const ok=confirm('Tus alergias, tu dieta y tus objetivos de salud pueden ser datos de salud.\n\n¿Das tu permiso para que la app los guarde y los use solo para proponerte recetas?\n\nPuedes retirarlo cuando quieras en Perfil → Tu cuenta.');
+  if(ok){p.consSalud=new Date().toISOString();save('cocina');pintaSalud()}return ok}
+function pintaSalud(){const p=S.cocina.perfil,e=$('#saludEstado');if(!e)return;
+  e.textContent=p.consSalud?`Diste tu permiso el ${new Date(p.consSalud).toLocaleDateString('es-ES')}. Si lo retiras, se borran tus alergias y tu dieta del perfil.`:'No has dado permiso para guardar datos de salud.';
+  $('#bRetirar').hidden=!p.consSalud}
+$('#bRetirar').onclick=()=>{const p=S.cocina.perfil;p.consSalud=null;p.restricciones='';$('#pRes').value='';salObj.length=0;pintaObjetivos();save('cocina');pintaSalud();render();toast('Permiso retirado y datos de salud borrados')};
 function haceDias(iso){const d=new Date(iso),h=new Date();return Math.round((new Date(h.getFullYear(),h.getMonth(),h.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)}
 function fechaCorta(iso){if(!iso)return '';const d=new Date(iso);return `${d.getDate()} ${MESES[d.getMonth()].slice(0,3)}`}
 function fechaTxt(iso){const n=haceDias(iso);return n<=0?'Actualizada hoy':n===1?'Actualizada ayer':`Hace ${n} días · ${fechaCorta(iso)}`}
@@ -736,7 +751,7 @@ $('#planBar').addEventListener('click',e=>{
 });
 
 /* ---------- eventos de Mi cocina y despensa ---------- */
-$('#gPerfil').onclick=()=>{const p=S.cocina.perfil;p.nombre=$('#pNom').value.trim();p.comensales=Math.max(1,Number($('#pCom').value)||2);p.nivel=$('#pNiv').value;p.restricciones=$('#pRes').value.trim();p.gustos=$('#pGus').value.trim();save('cocina');render();toast('Datos guardados')};
+$('#gPerfil').onclick=()=>{const p=S.cocina.perfil;p.nombre=$('#pNom').value.trim();p.comensales=Math.max(1,Number($('#pCom').value)||2);p.nivel=$('#pNiv').value;const res=$('#pRes').value.trim();if(res&&res!==p.restricciones&&!permisoSalud()){$('#pRes').value=p.restricciones||'';toast('No se han guardado las alergias ni la dieta')}else p.restricciones=res;p.gustos=$('#pGus').value.trim();save('cocina');render();toast('Datos guardados')};
 $('#bUser').onclick=()=>go('perfil');
 document.addEventListener('click',e=>{
   const lg=e.target.closest('[data-lugar]');if(lg&&lg.dataset.lugar){if(lg.dataset.tab)lsTab=lg.dataset.tab;abrirLugar(lg.dataset.lugar);return}
@@ -909,6 +924,7 @@ pintaObjetivos();
 $('#bSal').onclick=async()=>{
   if(!salObj.length){$('#stSal').className='status err';$('#stSal').textContent='Elige al menos un objetivo.';return}
   if(!perfilCompleto()){toast('Primero añade tus utensilios en Mi cocina');go('cocina');return}
+  if(!permisoSalud())return;
   const obj=salObj.join(', '),tengo=$('#salTengo').checked;
   const r=await ask(`Eres un cocinero de casa español con formación en nutrición. Propón 4 recetas variadas y apetecibles adecuadas para este objetivo: ${obj}.
 ${contexto()}
@@ -1236,10 +1252,12 @@ $('#fAuth').onsubmit=async e=>{
   btn.disabled=true;
   try{
     if(authModo==='up'){
+      if(!$('#aAcepto').checked)throw new Error('Para crear la cuenta, marca la casilla de las condiciones y la privacidad.');
       st.textContent='Creando tu cuenta…';
       const r=await fetch(SB_URL+'/functions/v1/registro',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({email,password,nombre:$('#aNom').value.trim(),codigo:$('#aCod').value.trim()})});
       const out=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(out.error||'No se pudo crear la cuenta.');
+      aceptoPend=new Date().toISOString();
     }
     st.textContent='Entrando…';
     const {error}=await sb.auth.signInWithPassword({email,password});
@@ -1249,7 +1267,7 @@ $('#fAuth').onsubmit=async e=>{
   finally{btn.disabled=false}
 };
 $('#salir').onclick=()=>sb.auth.signOut();
-let recuperando=false;
+let recuperando=false,aceptoPend=null;
 $('#borrarHint').hidden=location.hash!=='#borrar-cuenta';
 $('#olvido').onclick=async()=>{
   const st=$('#stAuth'),email=$('#aMail').value.trim();st.className='status';
@@ -1598,7 +1616,9 @@ async function cargar(user){
   if(!S.cocina.v3){['Cebolla','Patatas','Pimientos'].forEach(x=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(x)))S.cocina.basicos.push(x)});S.cocina.basicos=S.cocina.basicos.filter(b=>norm(b)!=='agua');S.cocina.v3=true;save('cocina')}
   const nom=user.user_metadata&&user.user_metadata.nombre;
   if(nom&&!S.cocina.perfil.nombre){S.cocina.perfil.nombre=nom;save('cocina')}
+  if(aceptoPend){S.cocina.perfil.acepta={fecha:aceptoPend,version:1};aceptoPend=null;save('cocina')}
   $('#cuentaInfo').textContent='Has entrado como '+user.email;
+  pintaSalud();
   if(S.cocina.perfil.facil!=null)setFacil(S.cocina.perfil.facil);
   $('#carga').hidden=true;$('#nav').hidden=false;$('#bUser').hidden=false;
   render();
