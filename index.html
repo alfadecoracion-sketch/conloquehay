@@ -941,7 +941,7 @@ async function ask(prompt,{files,statusEl,stopBtn,btn,msg,maxTokens}){
     const images=files&&files.length?await Promise.all(files.slice(0,lim.images.maxCount).map(prep)):[];
     const {data:{session}}=await sb.auth.getSession();
     if(!session)throw{msg:'Tu sesión ha caducado. Vuelve a entrar.'};
-    const r=await fetch(SB_URL+'/functions/v1/ia',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt:prompt+'\n\nResponde ÚNICAMENTE con el JSON, sin texto antes ni después.',images,max_tokens:maxTokens||3000})});
+    const r=await fetch(SB_URL+'/functions/v1/ia',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt:prompt+'\n\nResponde ÚNICAMENTE con el JSON, sin texto antes ni después.',images,max_tokens:maxTokens||5000})});
     const out=await r.json().catch(()=>({}));
     if(!r.ok)throw{msg:out.error||'Algo falló. Vuelve a intentarlo.'};
     const v=parseJSON(out.text||'');
@@ -1326,7 +1326,7 @@ $('#bMenu').onclick=async()=>{
 ${contexto()}
 REGLAS: usa SOLO el equipamiento disponible. Respeta las restricciones y sus gustos. Gasta primero lo que tiene, empezando por lo perecedero y lo que caduca antes; reparte lo que tiene a lo largo de la semana. Lo que haga falta comprar ponlo en "faltan" de esa comida, con cantidad, y procura que sea poco y que se repita entre recetas. Menú equilibrado al estilo mediterráneo: verdura todos los días, legumbres 2 o 3 veces, pescado 2 o 3 veces, carne con moderación; cenas más ligeras que las comidas. Sin repetir plato. Aprovecha sobras (cocinar de más un día para otro) cuando tenga sentido. ${facil?'Todo fácil y de 40 minutos como mucho.':'Entre semana, platos de 40 minutos como mucho.'} Raciones: ${p.comensales}.
 Responde solo con JSON, con 7 elementos en "dias" en ese orden:
-{"dias":[{"comida":{"titulo":"","descripcion":"una frase","tiempo_min":30,"dificultad":"Fácil","raciones":${p.comensales},"utensilios":["Olla"],"usa":["garbanzos"],"faltan":[{"nombre":"","cantidad":""}]},"cena":{"titulo":"","descripcion":"","tiempo_min":20,"dificultad":"Fácil","raciones":${p.comensales},"utensilios":[],"usa":[],"faltan":[]}}]}`,{statusEl:$('#stMenu'),stopBtn:$('#sMenu'),btn:$('#bMenu'),msg:'Preparando tu menú de la semana… tarda un poco',maxTokens:6000});
+{"dias":[{"comida":{"titulo":"","descripcion":"una frase","tiempo_min":30,"dificultad":"Fácil","raciones":${p.comensales},"utensilios":["Olla"],"usa":["garbanzos"],"faltan":[{"nombre":"","cantidad":""}]},"cena":{"titulo":"","descripcion":"","tiempo_min":20,"dificultad":"Fácil","raciones":${p.comensales},"utensilios":[],"usa":[],"faltan":[]}}]}`,{statusEl:$('#stMenu'),stopBtn:$('#sMenu'),btn:$('#bMenu'),msg:'Preparando tu menú de la semana… tarda un poco',maxTokens:12000});
   if(!r||!Array.isArray(r.dias)||!r.dias.length)return;
   for(const k in cacheDet)if(k[0]==='m')delete cacheDet[k];
   S.recetario.menu={ini,creado:new Date().toISOString(),dias:r.dias.slice(0,7).map(d=>({comida:d&&d.comida||null,cena:d&&d.cena||null}))};
