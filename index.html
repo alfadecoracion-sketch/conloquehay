@@ -9,7 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Con lo que hay">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-maskable-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +43,8 @@ input[type=text],input[type=number],select,textarea{width:100%;min-height:44px;b
 .top .in{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px}
 .top h1{font-size:22px;font-weight:800;line-height:1.1}.top p{margin:2px 0 0;opacity:.9;font-size:14px;font-weight:500}.top .tt{flex:1}
 .top .logo{flex:none;width:46px;height:46px}
+.orgTag{display:inline-flex;align-items:center;gap:6px;margin-top:4px;background:rgba(255,255,255,.18);border-radius:999px;padding:2px 10px 2px 4px;font-size:13px;font-weight:700}.orgTag img{width:20px;height:20px;border-radius:50%;object-fit:cover;background:#fff}.orgTag i{font-style:normal;font-size:16px;line-height:1}
+.orgMsg{border-left:6px solid var(--tom)}.panelOrg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.panelOrg div{background:var(--oliS);border-radius:10px;padding:10px 12px}.panelOrg b{display:block;font-size:22px;color:var(--tom)}.panelOrg span{font-size:13px;color:var(--mute)}
 .vp{opacity:0;animation:vapor 2.7s ease-in-out infinite}.vp2{animation-delay:.9s}.vp3{animation-delay:1.8s}
 @keyframes vapor{0%{opacity:0;transform:translateY(3px)}35%{opacity:.95}100%{opacity:0;transform:translateY(-8px)}}
 .user{flex:none;width:44px;height:44px;padding:0;border-radius:50%;background:var(--saf);border:2px solid #fff;color:var(--navy);font-weight:800;font-size:18px}
@@ -171,11 +174,13 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
 
 <header class="top"><svg class="tiles" aria-hidden="true" preserveAspectRatio="none"><defs><pattern id="tile" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="#ffffff" fill-opacity="0.08"/><path d="M11 2l9 9-9 9-9-9z" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.2"/><circle cx="11" cy="11" r="2.6" fill="#f2b705"/></pattern></defs><rect width="100%" height="22" fill="url(#tile)"/></svg><div class="in">
 <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path class="vp" d="M18 14c-2-3 2-5 0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="vp vp2" d="M24 13c-2-3 2-5 0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="vp vp3" d="M30 14c-2-3 2-5 0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 22h32v12a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8z" fill="#fff"/><path d="M6 22h36" stroke="#f2b705" stroke-width="3" stroke-linecap="round"/><path d="M8 27H3M40 27h5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 31h18" stroke="#dfe7f7" stroke-width="2" stroke-linecap="round"/></svg>
-<div class="tt"><h1>Con lo que hay</h1><p id="saludo">Recetas completas con tu despensa y tu cocina</p></div>
+<div class="tt"><h1>Con lo que hay</h1><span class="orgTag" id="orgTag" hidden></span><p id="saludo">Recetas completas con tu despensa y tu cocina</p></div>
 <button type="button" class="user" id="bUser" aria-label="Mi perfil" hidden><span id="userAv">?</span></button>
 </div></header>
 
 <main>
+<div class="offbar" id="offBar" role="status" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0M12 19h.01M3 3l18 18"/></svg><span id="offTxt">Sin conexión. Ves lo guardado en este móvil; los cambios se guardarán al volver internet.</span></div>
+<div class="offbar famBar" id="famBar" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14 20c0-2.5 1.3-4.5 3-4.5s4 2 4 4.5"/></svg><span id="famTxt" style="flex:1"></span><button type="button" id="famVolver" style="min-height:40px;padding:6px 14px;background:#fff">Volver a la mía</button></div>
 <p class="status" id="carga">Abriendo tu cocina…</p>
 <!-- ============ ACCESO ============ -->
 <section class="view" id="v-auth">
@@ -184,7 +189,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
   <form id="fAuth">
    <div id="soloUp" hidden>
     <label class="f" for="aNom">Tu nombre</label><input type="text" id="aNom" autocomplete="given-name" style="margin-bottom:12px">
-    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó" style="margin-bottom:12px">
+    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó, tu empresa o tu centro" style="margin-bottom:12px">
    </div>
    <label class="f" for="aMail">Correo electrónico</label><input type="email" id="aMail" autocomplete="email" required style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);margin-bottom:12px">
    <label class="f" for="aPass">Contraseña</label><div style="position:relative"><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 52px 10px 12px;background:#fff"><button type="button" id="verPass" aria-label="Mostrar contraseña" aria-pressed="false" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M3 3l18 18" style="display:none"/></svg></button></div>
@@ -200,6 +205,7 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
 
 <!-- ============ COCINAR ============ -->
 <section class="view" id="v-cocinar">
+ <div class="card orgMsg" id="orgMsg" hidden><p style="margin:0" id="orgMsgTxt"></p></div>
  <div class="card hoy" id="hoyCard">
   <button type="button" class="hoyBtn" id="bHoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M9 7c0-2 2-2 2-4M14 7c0-2 2-2 2-4"/></svg><span>¿Qué como hoy?</span></button>
   <p class="hint" id="hoyHint">Te propongo una receta fácil con lo que tienes en casa.</p>
@@ -319,7 +325,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card">
   <div class="perfhd"><span class="avbig" id="perfAv" aria-hidden="true">?</span><div><h2 id="perfNom">Tu perfil</h2><p class="hint" style="margin:0" id="cuentaInfo"></p></div></div>
   <h3>Tus datos</h3>
-  <p class="hint" style="margin-top:0">Se guardan en tu cuenta y solo los ves tú.</p>
+  <p class="hint" style="margin-top:0">Se guardan en tu cuenta. Solo los ves tú y los familiares a los que des un código.</p>
   <div class="grid2">
    <div><label class="f" for="pNom">Nombre</label><input type="text" id="pNom" autocomplete="given-name"></div>
    <div><label class="f" for="pCom">Comensales habituales</label><input type="number" id="pCom" min="1" max="20" value="2"></div>
@@ -332,6 +338,19 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  <div class="card"><h2>Invita a tu familia y amigos</h2><p class="hint">Les llega el enlace de la app y el código para crear su cuenta.</p>
   <div class="row"><a id="invWa" href="#" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:700;text-decoration:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 .8a4 4 0 0 1-2.3-2.3l.8-1-1-2z"/></svg>Enviar por WhatsApp</a><button id="invMas" hidden>Otras apps</button><button id="invCopiar">Copiar mensaje</button></div>
   <p class="status" id="stInv"></p></div>
+ <div class="card" id="orgCard"><h2 id="orgCardT">¿Tu empresa o centro te ha dado un código?</h2>
+  <div id="orgSin"><p class="hint">Si tu empresa, tu residencia o tu universidad usa «Con lo que hay», escribe aquí su código. Ellos nunca ven lo que cocinas ni lo que tienes en casa.</p>
+   <form class="row" id="orgUnir"><input type="text" id="orgIn" placeholder="Código, p. ej. EMPRESA-2027" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></div>
+  <div id="orgCon" hidden><p class="hint" id="orgCon1"></p><div id="orgPanel"></div><div class="row" style="margin-top:8px"><button type="button" class="lnk" id="orgSalir">Salir de la organización</button></div></div>
+  <p class="status" id="stOrg"></p></div>
+ <div class="card" id="famCard"><h2>Modo familiar</h2>
+  <p class="hint">Un hijo, una hija o quien tú quieras puede ayudarte con tu cocina desde su móvil: añadir lo que hay en la nevera, preparar la compra o el menú. Necesita tener su propia cuenta en la app.</p>
+  <div class="row"><button type="button" class="oli" id="famCrear">Dar un código a un familiar</button></div>
+  <div id="famCodigo" hidden style="margin-top:10px"></div>
+  <details style="margin-top:12px"><summary>Quiero ayudar a un familiar</summary>
+   <form class="row" id="famUnir" style="margin-top:8px"><input type="text" id="famIn" placeholder="Código de 6 letras" maxlength="6" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></details>
+  <div id="famLista" style="margin-top:10px"></div>
+  <p class="status" id="stFam"></p></div>
  <div class="card" id="facilCard"><h2>Modo fácil</h2>
   <p class="hint">Letra más grande, más contraste y un solo botón: «¿Qué como hoy?». Las recetas se pueden escuchar en voz alta.</p>
   <label class="fc swt"><input type="checkbox" id="pFacil"> <span>Usar el modo fácil</span></label></div>
@@ -346,6 +365,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
    <p><b>Ordenador:</b> con el navegador Microsoft Edge tienes gratis las voces naturales <b>Elvira</b> y <b>Álvaro</b>; con Chrome, «Google español».</p>
   </details>
   <p class="hint" style="margin:10px 0 0;font-size:12px">Versión de la voz: 16-12 C</p>
+  <p class="hint" id="offEstado" style="margin:4px 0 0;font-size:12px">Sin conexión: preparando…</p>
  </div>
  <div class="card cuenta" id="cuentaCard"><h2>Tu cuenta</h2>
   <form id="fPass">
@@ -413,13 +433,18 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
   <div id="comPrev"></div>
   <ul class="lista" id="lCom" style="margin-top:10px"></ul>
   <p class="hint" id="comVacia">La lista está vacía.</p>
+  <div id="habBox" hidden><h3 style="font-size:18px;margin:16px 0 4px">Lo de siempre que no tienes</h3><p class="hint" style="margin:0 0 6px">Cosas que sueles comprar y no están en tu despensa. Toca para añadirlas.</p><div class="chips" id="habChips"></div></div>
   <div class="row" style="margin-top:12px"><button id="copiar">Copiar lista</button><button id="limpiar">Quitar lo comprado</button><button id="aDesp">Pasar lo comprado a mis ingredientes</button></div>
   <p class="status" id="stCom"></p>
+  <label class="fc swt" style="margin-top:8px"><input type="checkbox" id="pAuto"> <span>Compra automática: lo que se gasta pasa solo a la lista</span></label>
  </div>
 </section>
 
 <!-- ============ RECETARIO ============ -->
 <section class="view" id="v-recetario">
+ <div class="card ahorro" id="ahorroCard" hidden><h2>Lo que has aprovechado</h2>
+  <div id="ahorroTxt"></div>
+  <p class="hint" style="margin:6px 0 0;font-size:13px">Cuenta lo que gastas de tu despensa al terminar una receta. Es un cálculo aproximado, con precios medios de supermercado en España.</p></div>
  <div class="card"><h2>Tu recetario</h2><p class="hint">Tus recetas y las que cocinas o guardas, ordenadas por tipo de plato. Añade las tuyas escribiéndolas, con una foto o pegando el texto. Valóralas y marca tus favoritas: así te propondré cosas más a tu gusto.</p>
   <div class="row"><button class="pri" id="bAddRec" aria-expanded="false" aria-controls="addRec">+ Añadir receta</button></div>
   <div id="addRec" class="addrec" hidden>
@@ -458,6 +483,8 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--navy);border-to
 nav.tabs button{border:0;border-radius:12px;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:#c3cee6;padding:4px;min-height:52px}
 nav.tabs button svg{width:24px;height:24px}
 nav.tabs button.on{color:var(--saf)}
+.ahorro .cifras{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}.ahorro .cifra{background:var(--oliS);border-radius:12px;padding:12px 14px}.ahorro .cifra b{display:block;font-size:28px;line-height:1.1;color:var(--tom)}.ahorro .cifra span{font-size:14px;color:var(--mute)}.ahorro .salv{background:#fff6d6;border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:600}
+.offbar{position:sticky;top:0;z-index:25;display:flex;gap:10px;align-items:center;background:var(--saf);color:var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:15px;font-weight:600;line-height:1.35}.famBar{background:var(--oliS);top:auto}.offbar svg{width:22px;height:22px;flex:none}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 </style>
@@ -539,7 +566,7 @@ const S={cocina:{perfil:{nombre:'',comensales:2,nivel:'medio',restricciones:'',g
 const SB_URL='https://brfimhrabwvfiyekuias.supabase.co',SB_KEY='sb_publishable_oRp7penCwAMdX0aPCiNRaw_HPY61Zrj';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const lim={images:{maxCount:6}};
-let uid=null,lsScan=null,cadCtx=null,sals=[],salObj=[],lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
+let uid=null,dueno=null,duenoNom='',lsScan=null,cadCtx=null,sals=[],salObj=[],lsEdit=null,lsLugar=null,lsTab='nevera',fotoLugar=null,modo='A',props=[],sugs=[],detalle=null,cacheDet={},recFiltro='todas',selSlot=null,hechaEn=null;
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const NIV={principiante:'Principiante',medio:'Me defiendo',avanzado:'Avanzado'};
 const HEART='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.4-9-9.2C1.6 7.4 4 4.5 7 4.5c2 0 3.4 1.1 5 3 1.6-1.9 3-3 5-3 3 0 5.4 2.9 4 6.3C19 15.6 12 20 12 20z"/></svg>';
@@ -547,14 +574,36 @@ const queue={};
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 function ev(tipo,datos){if(!uid)return;try{sb.from('events').insert({tipo,datos:datos||{}}).then(()=>{},()=>{})}catch(e){}}
+/* ---------- copia en el móvil y modo sin conexión (Acción 1.05) ---------- */
+const kDatos=()=>'clqh_datos_'+(dueno||uid),kPend=()=>'clqh_pend_'+(dueno||uid),seq={};
+function leeLocal(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
+function guardaLocal(){if(!uid)return;try{localStorage.setItem(kDatos(),JSON.stringify(S))}catch(e){}}
+function pendientes(){return leeLocal(kPend())||[]}
+function marcaPend(k,on){if(!uid)return;try{const p=pendientes().filter(x=>x!==k);if(on)p.push(k);localStorage.setItem(kPend(),JSON.stringify(p))}catch(e){}pintaOff()}
+function borraLocal(){try{Object.keys(localStorage).filter(k=>/^clqh_(datos|pend)_/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('clqh_cocina')}catch(e){}}
+const enLinea=()=>navigator.onLine!==false;
+function pintaOff(){
+  const b=$('#offBar');if(!b)return;
+  const n=uid?pendientes().length:0;
+  b.hidden=enLinea()&&!n;
+  $('#offTxt').textContent=!enLinea()?'Sin conexión. Ves lo guardado en este móvil; los cambios se guardarán al volver internet.':'Guardando los cambios que hiciste sin conexión…';
+}
 function save(k){
   const body=JSON.parse(JSON.stringify(S[k]));
+  if(!uid)return;
+  guardaLocal();marcaPend(k,true);
+  const n=seq[k]=(seq[k]||0)+1,id=uid,dn=dueno||uid;
   queue[k]=(queue[k]||Promise.resolve()).then(async()=>{
-    if(!uid)return;
-    const {error}=await sb.from('user_data').upsert({user_id:uid,key:k,data:body,updated_at:new Date().toISOString()});
+    if(!uid||uid!==id)return;
+    if(!enLinea())throw {offline:true};
+    const {error}=await sb.from('user_data').upsert({user_id:dn,key:k,data:body,updated_at:new Date().toISOString()});
     if(error)throw error;
-  }).catch(()=>toast('No se pudo guardar. Revisa tu conexión.'));
+    if(seq[k]===n)marcaPend(k,false);
+  }).catch(e=>{if(enLinea()&&!(e&&e.offline))toast('No se pudo guardar. Se guardará al volver la conexión.');pintaOff()});
 }
+function sincroniza(){if(!uid||!enLinea())return;pendientes().forEach(k=>{if(S[k])save(k)})}
+window.addEventListener('online',()=>{pintaOff();sincroniza()});
+window.addEventListener('offline',pintaOff);
 const norm=s=>String(s).trim().toLowerCase();
 function addUnique(arr,obj,key='nombre'){if(!arr.some(x=>norm(x[key])===norm(obj[key])))arr.push(obj)}
 
@@ -611,12 +660,13 @@ function render(){
   $('#sustiL').hidden=!ing.length;
   $('#sugHint').textContent=`Ideas para ${MESES[new Date().getMonth()]}: platos de temporada, para las fechas que vienen y a tu gusto, pensados para tu cocina.`;
   const pend=S.compra.items.filter(x=>!x.hecho).length;$('#tFalta').textContent=pend?`Te faltan ${pend} ${pend===1?'cosa':'cosas'} de tu lista de la compra. Elige dónde buscarlas: se abre el mapa con lo más cercano a ti.`:'Encuentra dónde comprar lo que te falta. Se abre el mapa con lo más cercano a ti.';
-  renderCompra();renderRecetario();pintaMenu();
+  renderCompra();renderRecetario();pintaMenu();pintaAhorro();
   if(!$('#lsheet').hidden)pintaLugar();
 }
 function renderCompra(){
   const it=S.compra.items;$('#comVacia').hidden=it.length>0;
-  $('#lCom').innerHTML=it.map((x,i)=>`<li class="${x.hecho?'ok':''}"><input type="checkbox" data-ck="${i}" ${x.hecho?'checked':''} aria-label="Comprado: ${esc(x.t)}"><div class="t"><span>${esc(x.t)}</span>${x.receta?`<small>Para: ${esc(x.receta)}</small>`:''}</div><button class="del" data-dc="${i}" aria-label="Borrar">×</button></li>`).join('');
+  $('#lCom').innerHTML=it.map((x,i)=>`<li class="${x.hecho?'ok':''}"><input type="checkbox" data-ck="${i}" ${x.hecho?'checked':''} aria-label="Comprado: ${esc(x.t)}"><div class="t"><span>${esc(x.t)}</span>${x.receta?`<small>Para: ${esc(x.receta)}</small>`:x.auto?`<small>${esc(x.auto)}</small>`:''}</div><button class="del" data-dc="${i}" aria-label="Borrar">×</button></li>`).join('');
+  pintaHab();$('#pAuto').checked=autoOn();
   const n=it.filter(x=>!x.hecho).length;$('nav.tabs [data-go=compra]').lastChild.textContent=n?`Compra (${n})`:'Compra';
 }
 function estrellas(n,attr,i){return `<span class="stars" role="group" aria-label="Valoración">${[1,2,3,4,5].map(v=>`<button type="button" data-${attr}="${i}" data-v="${v}" class="${v<=n?'on':''}" aria-pressed="${v<=n}" aria-label="${v} ${v==1?'estrella':'estrellas'}">★</button>`).join('')}</span>`}
@@ -749,10 +799,11 @@ document.addEventListener('click',e=>{
   else if(d.mov!=null){const it=S.despensa.ingredientes[+d.mov];const ord=['nevera','congelador','despensa'];const nx=ord[(ord.indexOf(lugarOf(it))+1)%3];it.lugar=nx;touchDesp();save('despensa');render();toast(`${it.nombre} → ${{nevera:'nevera',congelador:'congelador',despensa:'despensa'}[nx]}`)}
   else if(d.lt!=null){lsTab=d.lt;pintaLugar()}
   else if(d.esecompra!=null){const f=S.cocina.basicos.filter(b=>S.cocina.basicosOff.includes(b));const n=aCompra(f.map(x=>x));toast(n?`${n} esenciales añadidos a la compra`:'Ya estaban en la compra')}
-  else if(d.bas!=null){const o=S.cocina.basicosOff,i=o.indexOf(d.bas);if(i>=0)o.splice(i,1);else o.push(d.bas);save('cocina');render()}
-  else if(d.ding!=null){S.despensa.ingredientes.splice(+d.ding,1);touchDesp();save('despensa');render()}
+  else if(d.bas!=null){const o=S.cocina.basicosOff,i=o.indexOf(d.bas);if(i>=0){o.splice(i,1);quitaAuto(d.bas)}else{o.push(d.bas);if(autoCompra(d.bas,'Se acabó en casa'))toast(`${d.bas}: añadido a la compra`)}save('cocina');render()}
+  else if(d.ding!=null){const x=S.despensa.ingredientes.splice(+d.ding,1)[0];touchDesp();save('despensa');if(x&&habitual(x.nombre)&&autoCompra(limpiaN(x.nombre),'Lo compras a menudo'))toast(`${x.nombre}: lo compras a menudo, añadido a la compra`);render()}
   else if(d.ck!=null){S.compra.items[+d.ck].hecho=t.checked;save('compra');renderCompra()}
   else if(d.dc!=null){S.compra.items.splice(+d.dc,1);save('compra');renderCompra()}
+  else if(d.hab!=null){const n=aCompra([d.hab]);toast(n?`${d.hab}: añadido a la compra`:'Ya estaba en la compra')}
   else if(d.vr!=null){const x=S.recetario.recetas[+d.vr];if(x){refrescaFaltas(x);abrir(x)}}
   else if(d.rcol!=null){recCol=recCol===d.rcol?'':d.rcol;renderRecetario()}
   else if(d.edrec!=null){const x=S.recetario.recetas[+d.edrec];if(x){if($('#sheet').classList.contains('on'))$('#cerrar').click();go('recetario');abrirAdd('escribir',x)}}
@@ -810,7 +861,7 @@ function pintaEdicion(){
     if(nt(n)!==nt(it.nombre))delete it.info;
     it.nombre=n;it.cantidad=$('#edCan').value.trim();it.lugar=$('#edLug').value;it.cad=$('#edCad').value||undefined;
     touchDesp();save('despensa');lsEdit=null;if(lsLugar==='nevera'&&it.lugar!=='despensa')lsTab=it.lugar;render();toast('Guardado')};
-  $('#edDel').onclick=()=>{S.despensa.ingredientes.splice(lsEdit,1);lsEdit=null;touchDesp();save('despensa');render();toast('Quitado de la lista')};
+  $('#edDel').onclick=()=>{const x=S.despensa.ingredientes.splice(lsEdit,1)[0];lsEdit=null;touchDesp();save('despensa');const a=x&&habitual(x.nombre)&&autoCompra(limpiaN(x.nombre),'Lo compras a menudo');render();toast(a?'Quitado y añadido a la compra (lo compras a menudo)':'Quitado de la lista')};
   const bi=$('#edInfo');if(bi)bi.onclick=()=>verInfo(it);
   $('#edFoto').onclick=()=>{cadCtx={modo:'ficha',it};$('#fCad').click()};
   return true;
@@ -938,6 +989,7 @@ async function ask(prompt,{files,statusEl,stopBtn,btn,msg,maxTokens}){
   const ctl=new AbortController();stopBtn.hidden=false;stopBtn.onclick=()=>ctl.abort();btn.disabled=true;
   statusEl.className='status';statusEl.textContent=msg;
   try{
+    if(!enLinea())throw{msg:'Sin conexión. Para pedir recetas a la IA hace falta internet. Tu despensa, tus recetas guardadas y la compra sí funcionan.'};
     const images=files&&files.length?await Promise.all(files.slice(0,lim.images.maxCount).map(prep)):[];
     const {data:{session}}=await sb.auth.getSession();
     if(!session)throw{msg:'Tu sesión ha caducado. Vuelve a entrar.'};
@@ -1054,6 +1106,51 @@ function abrir(r){
   $('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';
 }
 /* al terminar: despensa y compra */
+/* ---------- contador de ahorro (Acción 2.08) ---------- */
+const PESO_UD=[[/huevo/,.06],[/diente|ajo/,.006],[/cebolla|puerro|pimiento|tomate|nabo/,.15],[/patata|boniato/,.2],[/zanahoria/,.1],[/limon|naranja|mandarina/,.13],[/manzana|pera|melocoton/,.18],[/platano/,.15],[/calabacin|pepino/,.25],[/berenjena/,.3],[/lechuga|coliflor|brocoli|repollo|col\b/,.5],[/pechuga|muslo|contramuslo/,.2],[/filete|chuleta|loncha/,.12],[/lata|bote/,.25],[/yogur/,.125],[/pan|barra/,.25],[/salchicha/,.05],[/aguacate/,.2]];
+const MEDIDA=[[/cucharadita|cdta/,.005],[/cucharada|cda/,.015],[/pizca|al gusto/,0],[/chorr/,.01],[/taza|vaso/,.2],[/punado/,.03],[/loncha|rebanada/,.025],[/diente/,.006],[/rama|ramita|hoja/,.003],[/lata/,.25],[/sobre/,.1],[/paquete/,.25]];
+const PRECIO=[[/sal\b|pimienta|oregano|comino|pimenton|perejil|laurel|especia|canela|agua\b|azafran|curry/,0],[/gamba|langostino|marisco|mejillon|almeja|calamar|sepia|pulpo/,12],[/pescado|merluza|salmon|bacalao|atun fresco|dorada|lubina|sardina|boqueron/,10],[/ternera|cordero|solomillo|buey/,13],[/jamon|embutido|chorizo|salchichon|lomo embuchado|queso/,12],[/pollo|pavo|pechuga|muslo/,6],[/cerdo|carne|filete|chuleta|costilla|salchicha|bacon|panceta|hamburguesa/,8],[/aceite/,8],[/huevo/,3.5],[/leche|yogur|nata|kefir/,1.4],[/mantequilla/,9],[/atun|bonito|conserva|lata/,9],[/arroz|pasta|macarron|espagueti|harina|azucar|lenteja|garbanzo|alubia|judia seca|legumbre/,1.8],[/pan\b|barra/,3],[/fruta|verdura|tomate|cebolla|patata|zanahoria|pimiento|calabacin|berenjena|lechuga|limon|manzana|platano|naranja|puerro|ajo|espinaca|brocoli|coliflor|champinon|seta/,2.3]];
+const diaLocal=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function busca(tabla,n,def){for(const [re,v] of tabla)if(re.test(n))return v;return def}
+function numDe(t){t=t.replace(/½/g,'.5').replace(/¼/g,'.25').replace(/¾/g,'.75');const f=t.match(/(\d+)\s*\/\s*(\d+)/);if(f)return +f[1]/+f[2];const m=t.match(/\d+(?:[.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):null}
+function kgDe(nombre,cantidad){
+  const n=nt(nombre),c=nt(cantidad),num=numDe(c),q=num==null?1:num;
+  if(/\bkg|kilo/.test(c))return q;
+  if(/\d\s*(g|gr|gramos?)\b/.test(c))return q/1000;
+  if(/\bml\b|mililitro/.test(c))return q/1000;
+  if(/\bcl\b/.test(c))return q/100;
+  if(/\bdl\b/.test(c))return q/10;
+  if(/\bl\b|litro/.test(c))return q;
+  const med=busca(MEDIDA,c,null);if(med!=null)return q*med;
+  if(num==null&&!c)return .1;
+  return q*busca(PESO_UD,n,.15);
+}
+function eurDe(nombre,kg){return kg*busca(PRECIO,nt(nombre),4)}
+function apuntaAhorro(r,items){
+  const reg={f:diaLocal(),r:String(r.titulo||'').slice(0,80),kg:0,eur:0,skg:0,seur:0};
+  items.forEach(x=>{const d=S.despensa.ingredientes[x.idx];if(!d)return;
+    const kg=Math.min(5,kgDe(x.nombre,x.cantidad)),eur=eurDe(x.nombre,kg);if(!kg||!eur)return;
+    reg.kg+=kg;reg.eur+=eur;
+    const dd=d.cad?haceDias(d.cad+'T12:00:00'):null;if(dd!=null&&dd>=-3&&dd<=2){reg.skg+=kg;reg.seur+=eur}});
+  ['kg','eur','skg','seur'].forEach(k=>reg[k]=Math.round(reg[k]*100)/100);
+  if(!reg.kg)return null;
+  const a=S.recetario.ahorro||(S.recetario.ahorro={reg:[]});a.reg.push(reg);if(a.reg.length>400)a.reg.splice(0,a.reg.length-400);
+  ev('ahorro',{kg:reg.kg,eur:reg.eur,skg:reg.skg});
+  return reg;
+}
+const kgTxt=v=>v<1?`${Math.round(v*1000)} g`:`${v.toLocaleString('es-ES',{maximumFractionDigits:1})} kg`;
+const eurTxt=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR',minimumFractionDigits:v<10?2:0,maximumFractionDigits:v<10?2:0});
+function pintaAhorro(){
+  const reg=(S.recetario.ahorro&&S.recetario.ahorro.reg)||[],card=$('#ahorroCard');if(!card)return;
+  card.hidden=!reg.length;if(!reg.length)return;
+  const mes=diaLocal().slice(0,7),suma=(l,k)=>l.reduce((t,x)=>t+(x[k]||0),0);
+  const rm=reg.filter(x=>x.f.slice(0,7)===mes),tot={kg:suma(reg,'kg'),eur:suma(reg,'eur'),skg:suma(reg,'skg'),seur:suma(reg,'seur')};
+  const m={kg:suma(rm,'kg'),eur:suma(rm,'eur'),skg:suma(rm,'skg'),seur:suma(rm,'seur')};
+  $('#ahorroTxt').innerHTML=`<p class="hint" style="margin:0">En ${MESES[new Date().getMonth()]}, con ${rm.length} ${rm.length===1?'receta':'recetas'}:</p>
+  <div class="cifras"><div class="cifra"><b>${kgTxt(m.kg)}</b><span>de comida de tu casa</span></div><div class="cifra"><b>${eurTxt(m.eur)}</b><span>que no se han tirado</span></div></div>
+  ${m.skg?`<div class="salv">De ello, ${kgTxt(m.skg)} (${eurTxt(m.seur)}) estaba a punto de caducar. ¡Salvado!</div>`:''}
+  ${reg.length>rm.length?`<p style="margin:6px 0 0">Desde que empezaste: <b>${kgTxt(tot.kg)}</b> y <b>${eurTxt(tot.eur)}</b> en ${reg.length} recetas.</p>`:''}`;
+}
 let FIN=null;
 const nt=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,' ').trim();
 const casa=(a,b)=>{a=nt(a);b=nt(b);return !!a&&!!b&&(a===b||a.includes(b)||b.includes(a))};
@@ -1064,11 +1161,13 @@ function pintaFin(r,ir){
   const xr=S.recetario.recetas[recIdx(r)]||{};
   box.innerHTML=`<div class="fin"><h3>¿Qué tal te ha salido?</h3><div class="row" style="gap:6px 12px;margin:2px 0 14px">${estrellas(xr.nota||0,'rsh',0)}${favBtn(xr.fav,'fsh',0)}</div><h3>¿Qué has gastado?</h3><p class="hint" style="margin:0 0 4px">Lo que se ha acabado sale de tu lista de ingredientes. Marca lo que quieras volver a comprar.</p>${FIN.map((x,i)=>`<div class="frow"><div><b>${esc(x.nombre)}</b><small>${esc(x.cantidad)}${x.bas?' · básico de despensa':(x.idx<0?' · no estaba en tu lista':'')}</small></div><div class="fopts"><span class="seg2" role="group" aria-label="${esc(x.nombre)}"><button type="button" data-fa="${i}" data-v="1" class="${x.acabo?'on':''}" aria-pressed="${x.acabo}">Se acabó</button><button type="button" data-fa="${i}" data-v="0" class="${x.acabo?'':'on'}" aria-pressed="${!x.acabo}">Queda algo</button></span><label class="fc"><input type="checkbox" data-fcm="${i}" ${x.compra?'checked':''}> A la compra</label></div></div>`).join('')}<div class="row" style="margin-top:14px"><button class="pri" id="finOk">Actualizar despensa y compra</button><button id="finNo">Cancelar</button></div></div>`;
   $('#finOk').onclick=()=>{
+    const aho=apuntaAhorro(r,FIN.filter(x=>x.idx>=0&&!x.bas));if(aho)save('recetario');
     const quitar=FIN.filter(x=>x.acabo&&x.idx>=0).map(x=>x.idx).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>b-a);
     quitar.forEach(i=>S.despensa.ingredientes.splice(i,1));
     let n=0;FIN.filter(x=>x.compra).forEach(x=>{if(!S.compra.items.some(z=>!z.hecho&&casa(z.t.replace(/\s*\(.*\)$/,''),x.nombre))){S.compra.items.push({t:x.nombre,hecho:false,receta:r.titulo||''});n++}});
+    if(autoOn())FIN.filter(x=>x.acabo&&x.bas).forEach(x=>{const b=S.cocina.basicos.find(b=>casa(b,x.nombre));if(b&&!S.cocina.basicosOff.includes(b)){S.cocina.basicosOff.push(b);save('cocina');if(autoCompra(b,'Se acabó en casa'))n++}});
     touchDesp();save('despensa');save('compra');render();
-    box.innerHTML=`<div class="fin"><h3>Hecho</h3><p style="margin:0">${quitar.length?`He quitado ${quitar.length} ${quitar.length===1?'ingrediente':'ingredientes'} de tu despensa`:'Tu despensa queda igual'}${n?` y he añadido ${n} a la compra`:''}. La receta queda en tu recetario como cocinada.</p></div>`;
+    box.innerHTML=`<div class="fin"><h3>Hecho</h3><p style="margin:0">${quitar.length?`He quitado ${quitar.length} ${quitar.length===1?'ingrediente':'ingredientes'} de tu despensa`:'Tu despensa queda igual'}${n?` y he añadido ${n} a la compra`:''}. La receta queda en tu recetario como cocinada.</p>${aho?`<p style="margin:10px 0 0"><b>Has aprovechado ${kgTxt(aho.kg)} de comida (unos ${eurTxt(aho.eur)}).</b>${aho.skg?` ${kgTxt(aho.skg)} iba a caducar pronto.`:''} Lo vas sumando en tu recetario.</p>`:''}</div>`;pintaAhorro();
     toast('Despensa y compra actualizadas');FIN=null;
   };
   $('#finNo').onclick=()=>{FIN=null;box.innerHTML='<button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button>';$('#finBtn').onclick=()=>{marcarHecha(r);pintaFin(r,true)}};
@@ -1177,6 +1276,19 @@ $('#bArTal').onclick=()=>{const r=recetaLocal();if(!r.ingredientes.length&&!r.pa
 
 /* compra */
 function aCompra(lista){let n=0;lista.forEach(t=>{t=String(t).trim();if(t&&!S.compra.items.some(z=>!z.hecho&&norm(z.t)===norm(t))){S.compra.items.push({t,hecho:false,receta:''});n++}});save('compra');renderCompra();return n}
+/* ---------- compra automática (Acción 2.05) ---------- */
+const autoOn=()=>S.compra.auto!==false;
+const limpiaN=t=>String(t).replace(/\s*\(.*\)$/,'').trim();
+function cuentaCompra(items){const h=S.compra.hab||(S.compra.hab={});items.forEach(x=>{const n=limpiaN(x.t),k=nt(n);if(!k)return;const o=h[k]||(h[k]={t:n,n:0});o.n++;o.u=diaLocal()});const ks=Object.keys(h);if(ks.length>300)ks.sort((a,b)=>(h[a].u||'')<(h[b].u||'')?-1:1).slice(0,ks.length-300).forEach(k=>delete h[k])}
+const habitual=n=>{const o=(S.compra.hab||{})[nt(limpiaN(n))];return !!o&&o.n>=2};
+const enCompra=n=>S.compra.items.some(z=>!z.hecho&&casa(limpiaN(z.t),n));
+function autoCompra(n,motivo){if(!autoOn()||!n||enCompra(n))return false;S.compra.items.push({t:n,hecho:false,receta:'',auto:motivo});save('compra');renderCompra();ev('compra_auto',{motivo});return true}
+function quitaAuto(n){const i=S.compra.items.findIndex(z=>!z.hecho&&z.auto&&casa(limpiaN(z.t),n));if(i<0)return false;S.compra.items.splice(i,1);save('compra');renderCompra();return true}
+function pintaHab(){
+  const box=$('#habBox');if(!box)return;const h=S.compra.hab||{};
+  const l=Object.values(h).filter(o=>o.n>=2&&!enCompra(o.t)&&!S.despensa.ingredientes.some(d=>casa(d.nombre,o.t))&&!(S.cocina.basicos.some(b=>casa(b,o.t))&&!S.cocina.basicosOff.some(b=>casa(b,o.t)))).sort((a,b)=>b.n-a.n).slice(0,12);
+  box.hidden=!l.length;$('#habChips').innerHTML=l.map(o=>`<button type="button" class="chip" data-hab="${esc(o.t)}">+ ${esc(o.t)}</button>`).join('');
+}
 $('#fCom').onsubmit=e=>{e.preventDefault();const v=$('#iCom').value.trim();if(!v)return;aCompra(v.split(/[,;\n]+/));$('#iCom').value=''};
 function partir(t){return t.replace(/\b(y luego|y también|también)\b/gi,',').split(/,|;|\.|\n|\sy\s|\se\s/i).map(s=>s.trim()).filter(s=>s.length>1).map(s=>s.charAt(0).toUpperCase()+s.slice(1))}
 function mostrarPrev(items,titulo){
@@ -1205,8 +1317,8 @@ $('#fPapel').onchange=async()=>{
   if(!it.length){$('#stDic').textContent='No he conseguido leer la lista. Prueba con más luz y con la hoja entera en la foto.';return}
   mostrarPrev(it,'Esto es lo que pone en tu lista');
 };
-$('#limpiar').onclick=()=>{S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');renderCompra()};
-$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}h.forEach(x=>{const n=x.t.replace(/\s*\(.*\)$/,'');addUnique(S.despensa.ingredientes,{nombre:n,cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||'',lugar:lugarDe(n)})});S.compra.items=S.compra.items.filter(x=>!x.hecho);touchDesp();save('compra');save('despensa');render();toast('Pasado a tus ingredientes');
+$('#limpiar').onclick=()=>{cuentaCompra(S.compra.items.filter(x=>x.hecho));S.compra.items=S.compra.items.filter(x=>!x.hecho);save('compra');renderCompra()};
+$('#aDesp').onclick=()=>{const h=S.compra.items.filter(x=>x.hecho);if(!h.length){toast('Marca primero lo que has comprado');return}cuentaCompra(h);h.forEach(x=>{const n=x.t.replace(/\s*\(.*\)$/,'');addUnique(S.despensa.ingredientes,{nombre:n,cantidad:(x.t.match(/\((.*)\)$/)||[])[1]||'',lugar:lugarDe(n)})});S.compra.items=S.compra.items.filter(x=>!x.hecho);touchDesp();save('compra');save('despensa');render();toast('Pasado a tus ingredientes');
   const nombres=h.map(x=>x.t.replace(/\s*\(.*\)$/,''));
   $('#comPrev').innerHTML=`<div class="prev"><b>¿Guardamos las fechas de caducidad?</b><p class="hint" style="margin:2px 0 8px">Haz fotos de las fechas de lo que has comprado y te avisaré antes de que caduque.</p><div class="row"><button type="button" class="pri" id="cadCompra" style="display:inline-flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h3v3H8z"/></svg>Fotos de las fechas</button><button type="button" id="cadNo">Ahora no</button></div></div>`;
   $('#cadCompra').onclick=()=>{cadCtx={modo:'compra',nombres};$('#comPrev').innerHTML='';$('#fCad').click()};
@@ -1248,7 +1360,7 @@ $('#fAuth').onsubmit=async e=>{
   }catch(err){st.className='status err';st.textContent=err.message}
   finally{btn.disabled=false}
 };
-$('#salir').onclick=()=>sb.auth.signOut();
+$('#salir').onclick=()=>{borraLocal();sb.auth.signOut()};
 let recuperando=false;
 $('#borrarHint').hidden=location.hash!=='#borrar-cuenta';
 $('#olvido').onclick=async()=>{
@@ -1276,7 +1388,7 @@ $('#bBorrar').onclick=async()=>{
     const {data:{session}}=await sb.auth.getSession();if(!session)throw new Error();
     const r=await fetch(SB_URL+'/functions/v1/borrar-cuenta',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:'{}'});
     if(!r.ok)throw new Error();
-    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}
+    try{localStorage.removeItem('clqh_abrir_'+uid)}catch(e){}borraLocal();
     await sb.auth.signOut();history.replaceState(null,'',location.pathname);
     $('#stAuth').className='status';$('#stAuth').textContent='Tu cuenta y todos tus datos se han borrado.';$('#borrarHint').hidden=true;
   }catch(err){st.className='status err';st.textContent='No se pudo borrar la cuenta. Revisa la conexión y vuelve a intentarlo.';$('#bBorrar').disabled=false}
@@ -1341,6 +1453,7 @@ function setFacil(on,guardar){
   if(guardar){S.cocina.perfil.facil=on;save('cocina');ev('modo_facil',{on});toast(on?'Modo fácil activado':'Modo fácil desactivado')}
 }
 $('#pFacil').onchange=e=>setFacil(e.target.checked,true);
+$('#pAuto').onchange=e=>{S.compra.auto=e.target.checked;save('compra');toast(e.target.checked?'Compra automática activada':'Compra automática desactivada')};
 $('#aFacil').onclick=()=>{setFacil(true,true);window.scrollTo(0,0)};
 let hoyVistas=[];
 function momento(){const h=new Date().getHours();return h<11?'Desayuno':h<17?'Comida':h<20?'Cena (o merienda si es pronto)':'Cena'}
@@ -1589,15 +1702,24 @@ pintaVozPerfil();setTimeout(pintaVozPerfil,800);
 
 
 async function cargar(user){
-  uid=user.id;
-  const {data,error}=await sb.from('user_data').select('key,data');
-  if(error){$('#carga').hidden=false;$('#carga').textContent='No se pudieron cargar tus datos. Revisa la conexión y recarga.';return}
-  (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
+  uid=user.id;dueno=uid;duenoNom='';
+  try{const c=JSON.parse(sessionStorage.getItem('clqh_cocina')||'null');if(c&&c.id&&c.id!==uid){dueno=c.id;duenoNom=c.nombre||'tu familiar'}}catch(e){}
+  if(dueno!==uid&&enLinea()){const {data:f,error:fe}=await sb.rpc('mi_familia');if(!fe&&Array.isArray(f)&&!f.some(x=>x.soy==='ayudante'&&x.owner_id===dueno)){dueno=uid;duenoNom='';try{sessionStorage.removeItem('clqh_cocina')}catch(e){}}}
+  const local=leeLocal(kDatos()),pend=pendientes();
+  let data=null,error=null;
+  try{if(!enLinea())throw new Error('offline');({data,error}=await sb.from('user_data').select('key,data').eq('user_id',dueno))}catch(e){error=e}
+  if(error&&!local){$('#carga').hidden=false;$('#carga').textContent='No se pudieron cargar tus datos. Revisa la conexión y recarga.';return}
+  if(error){Object.keys(S).forEach(k=>{if(local[k])S[k]=Object.assign(S[k],local[k])})}
+  else{
+    (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
+    if(local)pend.forEach(k=>{if(S[k]&&local[k])S[k]=Object.assign(S[k],local[k])});
+  }
+  guardaLocal();pintaOff();pintaFamBar();if(!error)sincroniza();pintaFamilia();cargaOrg();
   if(!S.cocina.basicosOff)S.cocina.basicosOff=[];
   if(S.cocina.perfil.gustos==null)S.cocina.perfil.gustos='';
   if(!S.cocina.v3){['Cebolla','Patatas','Pimientos'].forEach(x=>{if(!S.cocina.basicos.some(b=>norm(b)===norm(x)))S.cocina.basicos.push(x)});S.cocina.basicos=S.cocina.basicos.filter(b=>norm(b)!=='agua');S.cocina.v3=true;save('cocina')}
   const nom=user.user_metadata&&user.user_metadata.nombre;
-  if(nom&&!S.cocina.perfil.nombre){S.cocina.perfil.nombre=nom;save('cocina')}
+  if(nom&&!S.cocina.perfil.nombre&&dueno===uid){S.cocina.perfil.nombre=nom;save('cocina')}
   $('#cuentaInfo').textContent='Has entrado como '+user.email;
   if(S.cocina.perfil.facil!=null)setFacil(S.cocina.perfil.facil);
   $('#carga').hidden=true;$('#nav').hidden=false;$('#bUser').hidden=false;
@@ -1609,12 +1731,98 @@ async function cargar(user){
   if(h==='borrar-cuenta'||recuperando){go('perfil');if(recuperando){recuperando=false;$('#nPass').focus();toast('Escribe tu nueva contraseña')}else{$('#borrarBox').open=true;$('#borrarBox').scrollIntoView({block:'center'})}return}
   go(['cocinar','cocina','compra','tiendas','recetario','perfil'].includes(h)?h:(perfilCompleto()?'cocinar':'cocina'));
 }
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
+    try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 1.05 A)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+}else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
+/* ---------- modo familiar (Acción 2.07) ---------- */
+function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
+function cambiaCocina(id,nombre){try{if(id&&id!==uid)sessionStorage.setItem('clqh_cocina',JSON.stringify({id,nombre}));else sessionStorage.removeItem('clqh_cocina')}catch(e){}ev('familia_cambia',{ayudando:!!(id&&id!==uid)});location.hash='cocinar';location.reload()}
+$('#famVolver').onclick=()=>cambiaCocina(null);
+const famErr=e=>{const m=String(e&&e.message||'');return /no válido/.test(m)?'Ese código no vale o ha caducado. Pide uno nuevo.':/propio/.test(m)?'Ese es tu propio código: dáselo a tu familiar.':/demasiados/.test(m)?'Esa cocina ya tiene 5 familiares.':/function|schema|does not exist|404/i.test(m)?'El modo familiar aún no está activado en el servidor.':'No se pudo. Revisa la conexión y vuelve a intentarlo.'};
+async function pintaFamilia(){
+  const box=$('#famLista');if(!box||!uid||!enLinea())return;
+  const {data,error}=await sb.rpc('mi_familia');if(error){box.innerHTML='';return}
+  const L=Array.isArray(data)?data:[];const ayud=L.filter(x=>x.soy==='dueño'),coc=L.filter(x=>x.soy==='ayudante');
+  box.innerHTML=(ayud.length?`<h3 style="font-size:17px;margin:8px 0 4px">Te ayudan</h3>${ayud.map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.nombre)}</span><button type="button" class="lnk" data-famq="${esc(x.helper_id)}" data-famn="${esc(x.nombre)}">Quitar</button></div>`).join('')}`:'')+
+   (coc.length?`<h3 style="font-size:17px;margin:12px 0 4px">Cocinas que ayudas</h3>${coc.map(x=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0"><span>${esc(x.nombre)}</span><span class="row" style="gap:4px">${dueno===x.owner_id?'<b style="font-size:14px">Ahora estás aquí</b>':`<button type="button" class="pri" data-famv="${esc(x.owner_id)}" data-famn="${esc(x.nombre)}">Abrir su cocina</button>`}<button type="button" class="lnk" data-famd="${esc(x.owner_id)}" data-famn="${esc(x.nombre)}">Dejar de ayudar</button></span></div>`).join('')}`:'')+
+   (dueno!==uid?`<div class="row" style="margin-top:10px"><button type="button" id="famMia">Volver a mi cocina</button></div>`:'');
+}
+$('#famCrear').onclick=async()=>{
+  const st=$('#stFam');st.className='status';st.textContent='Creando código…';
+  const {data,error}=await sb.rpc('crear_codigo_familia');
+  if(error||!data){st.className='status err';st.textContent=famErr(error);return}
+  st.textContent='';const t=`Hola, te he dado acceso a mi cocina en «Con lo que hay» para que me ayudes. Entra en la app → Perfil → Modo familiar → «Quiero ayudar a un familiar» y escribe este código: ${data}\n(Vale 48 horas.)`;
+  const c=$('#famCodigo');c.hidden=false;c.innerHTML=`<p style="margin:0 0 6px">Código para tu familiar (vale 48 horas y una sola vez):</p><p style="font-size:30px;font-weight:800;letter-spacing:4px;margin:0 0 8px;color:var(--tom)">${esc(data)}</p><a href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:8px 18px;border-radius:999px;background:#1f8a4c;color:#fff;font-weight:600;text-decoration:none">Enviar por WhatsApp</a>`;
+  ev('familia_codigo');
+};
+$('#famUnir').onsubmit=async e=>{
+  e.preventDefault();const v=$('#famIn').value.trim().toUpperCase(),st=$('#stFam');if(v.length<6){st.className='status err';st.textContent='El código tiene 6 letras o números.';return}
+  st.className='status';st.textContent='Uniéndote…';
+  const {data,error}=await sb.rpc('unirse_familia',{p_code:v});
+  if(error||!data){st.className='status err';st.textContent=famErr(error);return}
+  $('#famIn').value='';ev('familia_unirse');
+  const {data:f}=await sb.rpc('mi_familia');const x=(f||[]).find(y=>y.owner_id===data);
+  st.textContent='¡Listo! Ya puedes ayudar en su cocina.';pintaFamilia();
+  if(confirm(`Ya estás unido a la cocina de ${x?x.nombre:'tu familiar'}. ¿Quieres abrirla ahora?`))cambiaCocina(data,x?x.nombre:'');
+};
+$('#famLista').addEventListener('click',async e=>{
+  const v=e.target.closest('[data-famv]'),q=e.target.closest('[data-famq]'),d=e.target.closest('[data-famd]'),m=e.target.closest('#famMia');
+  if(m){cambiaCocina(null);return}
+  if(v){cambiaCocina(v.dataset.famv,v.dataset.famn);return}
+  const b=q||d;if(!b)return;
+  const n=b.dataset.famn;if(!confirm(q?`¿Quitar a ${n}? Ya no podrá ver ni cambiar tu cocina.`:`¿Dejar de ayudar a ${n}? Ya no verás su cocina.`))return;
+  const {error}=q?await sb.from('familia').delete().eq('owner_id',uid).eq('helper_id',q.dataset.famq):await sb.from('familia').delete().eq('owner_id',d.dataset.famd).eq('helper_id',uid);
+  if(error){$('#stFam').className='status err';$('#stFam').textContent=famErr(error);return}
+  ev('familia_quitar');if(d&&dueno===d.dataset.famd){cambiaCocina(null);return}
+  pintaFamilia();
+});
+/* ---------- versión para empresas y centros (Acción 2.09) ---------- */
+let ORG=null;
+function oscurece(hex){let [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));const lum=()=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(r)+.7152*f(g)+.0722*f(b)};let n=0;while(1.05/(lum()+.05)<4.5&&n<40){r=Math.round(r*.92);g=Math.round(g*.92);b=Math.round(b*.92);n++}return '#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('')}
+function aplicaOrg(o){
+  ORG=o||null;const root=document.documentElement.style,tag=$('#orgTag');
+  if(o&&/^#[0-9a-f]{6}$/i.test(o.color||'')){const c=oscurece(o.color);root.setProperty('--tom',c);root.setProperty('--oli',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
+  else{root.removeProperty('--tom');root.removeProperty('--oli');const m=document.querySelector('meta[name=theme-color]');if(m)m.content='#1d3f8f'}
+  tag.hidden=!o;if(o){const l=o.logo||'';tag.innerHTML=(/^https:\/\//.test(l)?`<img src="${esc(l)}" alt="">`:l?`<i aria-hidden="true">${esc(l.slice(0,4))}</i>`:'')+`<span>${esc(o.nombre)}</span>`}
+  $('#orgMsg').hidden=!(o&&o.mensaje);if(o&&o.mensaje)$('#orgMsgTxt').textContent=o.mensaje;
+  $('#orgSin').hidden=!!o;$('#orgCon').hidden=!o;$('#orgCardT').textContent=o?'Tu empresa o centro':'¿Tu empresa o centro te ha dado un código?';
+  if(o){$('#orgCon1').textContent=`Usas la app a través de ${o.nombre}. Ellos nunca ven lo que cocinas ni lo que tienes en casa: como mucho, totales de todo el grupo y sin nombres.`;$('#orgSalir').textContent=`Salir de ${o.nombre}`}
+  try{if(o)localStorage.setItem('clqh_org_'+uid,JSON.stringify(o));else localStorage.removeItem('clqh_org_'+uid)}catch(e){}
+  pintaPanelOrg();
+}
+async function cargaOrg(){
+  try{const c=JSON.parse(localStorage.getItem('clqh_org_'+uid)||'null');if(c)aplicaOrg(c)}catch(e){}
+  if(!enLinea())return;
+  const {data,error}=await sb.rpc('mi_org');if(error)return;
+  aplicaOrg(Array.isArray(data)?data[0]||null:null);
+}
+async function pintaPanelOrg(){
+  const box=$('#orgPanel');box.innerHTML='';if(!ORG||ORG.rol!=='responsable'||!enLinea())return;
+  const {data,error}=await sb.rpc('panel_org',{dias:30});if(error||!data||!data[0])return;const d=data[0];
+  const num=v=>v==null?'—':Number(v).toLocaleString('es-ES');
+  box.innerHTML=`<h3 style="font-size:18px;margin:6px 0 2px">Panel de ${esc(ORG.nombre)} · últimos 30 días</h3><p class="hint" style="margin:0">Solo totales del grupo, sin nombres.${d.activas==null?` Los datos salen cuando haya al menos ${d.minimo} personas (ahora ${num(d.personas)}).`:''}</p>
+  <div class="panelOrg"><div><b>${num(d.personas)}</b><span>personas dadas de alta</span></div><div><b>${num(d.activas)}</b><span>han usado la app</span></div><div><b>${num(d.recetas_pedidas)}</b><span>veces pidieron recetas</span></div><div><b>${num(d.recetas_terminadas)}</b><span>recetas cocinadas</span></div><div><b>${d.kg_aprovechados==null?'—':num(d.kg_aprovechados)+' kg'}</b><span>de comida aprovechada</span></div><div><b>${d.euros_aprovechados==null?'—':num(d.euros_aprovechados)+' €'}</b><span>que no se tiraron</span></div></div>`;
+}
+$('#orgUnir').onsubmit=async e=>{
+  e.preventDefault();const v=$('#orgIn').value.trim().toUpperCase(),st=$('#stOrg');if(v.length<6){st.className='status err';st.textContent='El código tiene al menos 6 letras o números.';return}
+  st.className='status';st.textContent='Comprobando el código…';
+  const {data,error}=await sb.rpc('unirse_org',{p_code:v});
+  if(error){const m=String(error.message||'');st.className='status err';st.textContent=/ya perteneces/.test(m)?'Ya estás en una organización. Sal de ella primero.':/no válido/.test(m)?'Ese código no vale, está completo o ya no está activo.':/function|schema|does not exist|404/i.test(m)?'Esta función aún no está activada en el servidor.':'No se pudo. Revisa la conexión y vuelve a intentarlo.';return}
+  $('#orgIn').value='';st.textContent=`¡Listo! Ya estás en ${data}.`;ev('org_unirse');cargaOrg();
+};
+$('#orgSalir').onclick=async()=>{
+  if(!ORG||!confirm(`¿Salir de ${ORG.nombre}? Tus datos y tus recetas se quedan contigo.`))return;
+  const {error}=await sb.rpc('salir_org');if(error){$('#stOrg').className='status err';$('#stOrg').textContent='No se pudo. Revisa la conexión.';return}
+  ev('org_salir');aplicaOrg(null);$('#stOrg').className='status';$('#stOrg').textContent='Has salido. La app vuelve a sus colores de siempre.';
+};
 let cargado=null;
 sb.auth.onAuthStateChange((evt,session)=>{
   if(evt==='PASSWORD_RECOVERY'){recuperando=true;if(uid){recuperando=false;go('perfil');$('#nPass').focus();toast('Escribe tu nueva contraseña')}}
   const u=session&&session.user;
   if(u&&cargado!==u.id){cargado=u.id;setTimeout(()=>cargar(u),0)}
-  if(!u){cargado=null;uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
+  if(!u){cargado=null;if(ORG)aplicaOrg(null);uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
 });
 }
 </script>
