@@ -26,3 +26,8 @@ Publicada en https://conloquehay.vercel.app
 - Migración `supabase/migrations/20261218_accion_2_09_b2b.sql`: `organizaciones` (nombre, color, logo, mensaje, código, máximo de personas) y `org_miembros`. Funciones `mi_org`, `unirse_org`, `salir_org` y `panel_org` (solo totales y solo con 5 personas o más).
 - La función `registro` acepta también el código de una organización.
 - Alta de clientes a mano: `supabase/b2b_alta_cliente.sql` (no subir códigos reales).
+
+## Buscar un plato y añadir recetas con un enlace (Acción 0.16, segunda tanda)
+
+- Cocinar → «¿Te apetece algo en concreto?»: primero salen las recetas propias que coinciden (sin IA) y después 4 opciones de la IA con lo que falta. Gasta una consulta diaria por búsqueda.
+- Recetario → «+ Añadir receta» → «Enlace»: `api/leer-enlace.js` (función de Vercel, se publica sola con la web) lee la página y la IA la ordena. Solo responde a usuarios con sesión, no guarda nada y no abre direcciones internas. La receta guarda la dirección original en `enlace`.
