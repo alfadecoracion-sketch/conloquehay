@@ -178,9 +178,10 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
   <div class="seg" id="authSeg" style="margin-bottom:16px"><button data-a="in" class="on">Entrar</button><button data-a="up">Crear cuenta</button></div>
   <form id="fAuth">
    <div id="soloUp" hidden>
-    <label class="f" for="aNom">Tu nombre</label><input type="text" id="aNom" autocomplete="given-name" style="margin-bottom:12px">
-    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó, tu empresa o tu centro" style="margin-bottom:12px">
+    <label class="f" for="aCod">Código de invitación</label><input type="text" id="aCod" autocomplete="off" autocapitalize="characters" placeholder="Te lo da quien te invitó, tu empresa o tu centro" style="margin-bottom:16px">
    </div>
+   <div id="gBox" hidden><div id="gBtn"></div><p class="gSep"><span>o con tu correo</span></p></div>
+   <div id="soloUp2" hidden><label class="f" for="aNom">Tu nombre</label><input type="text" id="aNom" autocomplete="given-name" style="margin-bottom:12px"></div>
    <label class="f" for="aMail">Correo electrónico</label><input type="email" id="aMail" autocomplete="email" required style="width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);margin-bottom:12px">
    <label class="f" for="aPass">Contraseña</label><div style="position:relative"><input type="password" id="aPass" autocomplete="current-password" required minlength="8" style="width:100%;min-height:44px;border:1px solid #c3cee6;border-radius:8px;padding:10px 52px 10px 12px;background:#fff"><button type="button" id="verPass" aria-label="Mostrar contraseña" aria-pressed="false" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-height:44px;padding:0;border:0;background:none;color:var(--mute);display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="tachado" d="M3 3l18 18" style="display:none"/></svg></button></div>
    <p class="hint" id="passHint" hidden>Mínimo 8 caracteres.</p>
@@ -565,6 +566,7 @@ nav.tabs .n{position:absolute;top:0;left:50%;margin-left:8px;min-width:22px;padd
 .sheet .cu h2{font-size:var(--t1);line-height:36px;font-weight:800;margin:0 0 16px;overflow-wrap:break-word}
 .dat{display:flex;flex-wrap:wrap;gap:0 24px;color:var(--mute);align-items:baseline}.dat b{font-size:var(--t2);color:var(--ink);font-weight:800}.dat+.hint{margin:0 0 16px}
 .tengo{display:flex;align-items:center;gap:16px;background:#dff3e4;color:#155227;border-radius:16px;padding:16px;font-weight:700;margin:0 0 16px}.tengo svg{width:24px;height:24px;flex:none}.tengo.no{background:#fff4cf;color:#6b4a00}
+#gBtn{display:flex;justify-content:center;min-height:44px}.gSep{display:flex;align-items:center;gap:16px;margin:16px 0;color:var(--mute);font-size:var(--t4)}.gSep::before,.gSep::after{content:'';flex:1;height:1px;background:var(--line)}
 .cu h3{font-size:var(--t2);line-height:24px;margin:32px 0 16px}.lin{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;min-height:48px;gap:8px 0;margin:24px 0 8px}.lin h3{margin:0}
 .racs{margin:0;gap:8px;font-size:var(--t3)}.racs button{min-height:48px;min-width:48px;font-size:var(--t2)}
 .ing li{padding:12px 0;gap:16px}.ing .q{width:8em}
@@ -1424,7 +1426,7 @@ Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetec
 
 /* ---------- acceso ---------- */
 let authModo='in';
-$$('#authSeg button').forEach(b=>b.onclick=()=>{authModo=b.dataset.a;$$('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));$('#soloUp').hidden=authModo!=='up';$('#passHint').hidden=authModo!=='up';$('#bAuth').textContent=authModo==='up'?'Crear cuenta':'Entrar';$('#aPass').autocomplete=authModo==='up'?'new-password':'current-password';$('#olvidoBox').hidden=authModo==='up';$('#stAuth').textContent=''});
+$$('#authSeg button').forEach(b=>b.onclick=()=>{authModo=b.dataset.a;$$('#authSeg button').forEach(x=>x.classList.toggle('on',x===b));$('#soloUp').hidden=$('#soloUp2').hidden=authModo!=='up';pintaGoogle();$('#passHint').hidden=authModo!=='up';$('#bAuth').textContent=authModo==='up'?'Crear cuenta':'Entrar';$('#aPass').autocomplete=authModo==='up'?'new-password':'current-password';$('#olvidoBox').hidden=authModo==='up';$('#stAuth').textContent=''});
 $('#fAuth').onsubmit=async e=>{
   e.preventDefault();const st=$('#stAuth'),btn=$('#bAuth');st.className='status';
   const email=$('#aMail').value.trim(),password=$('#aPass').value;
@@ -1443,6 +1445,45 @@ $('#fAuth').onsubmit=async e=>{
   }catch(err){st.className='status err';st.textContent=err.message}
   finally{btn.disabled=false}
 };
+/* ---------- entrar con Google ----------
+   Google da un pase firmado (id_token) y Supabase lo comprueba. Para crear cuenta hace falta código:
+   la función «registro» comprueba el pase y el código antes de crearla. Sin GOOGLE_ID el botón no sale. */
+const GOOGLE_ID='';
+let gNonce='',gCarga=null;
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+function cargaGoogle(){
+  return gCarga||(gCarga=new Promise((ok,mal)=>{const x=document.createElement('script');x.src='https://accounts.google.com/gsi/client?hl=es';x.async=true;x.onload=ok;x.onerror=()=>{gCarga=null;mal()};document.head.append(x)}));
+}
+async function pintaGoogle(){
+  if(!GOOGLE_ID||uid)return;
+  try{
+    await cargaGoogle();
+    if(!gNonce){
+      gNonce=hex(crypto.getRandomValues(new Uint8Array(24)));
+      const h=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(gNonce)));
+      google.accounts.id.initialize({client_id:GOOGLE_ID,nonce:h,callback:conGoogle,ux_mode:'popup'});
+    }
+    $('#gBox').hidden=false;$('#gBtn').innerHTML='';
+    google.accounts.id.renderButton($('#gBtn'),{type:'standard',theme:'outline',size:'large',shape:'pill',text:authModo==='up'?'signup_with':'signin_with',locale:'es',width:Math.min(400,Math.max(200,$('#fAuth').clientWidth||300))});
+  }catch(e){$('#gBox').hidden=true}
+}
+async function conGoogle(resp){
+  const st=$('#stAuth'),tok=resp&&resp.credential;st.className='status';if(!tok)return;
+  try{
+    if(authModo==='up'){
+      const codigo=$('#aCod').value.trim();
+      if(!codigo){$('#aCod').focus();throw new Error('Escribe primero tu código de invitación y vuelve a pulsar el botón de Google.')}
+      st.textContent='Creando tu cuenta…';
+      const r=await fetch(SB_URL+'/functions/v1/registro',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({google:tok,codigo})});
+      const out=await r.json().catch(()=>({}));
+      if(!r.ok&&r.status!==409)throw new Error(out.error||'No se pudo crear la cuenta.');
+    }
+    st.textContent='Entrando…';
+    const {error}=await sb.auth.signInWithIdToken({provider:'google',token:tok,nonce:gNonce});
+    if(error)throw new Error(/signup|not allowed/i.test((error.code||'')+error.message)?'Ese correo de Google todavía no tiene cuenta. Pulsa «Crear cuenta» y escribe tu código de invitación.':'No se pudo entrar con Google. Prueba otra vez o usa tu correo y contraseña.');
+    st.textContent='';
+  }catch(err){st.className='status err';st.textContent=err.message}
+}
 $('#salir').onclick=()=>{borraLocal();sb.auth.signOut()};
 let recuperando=false;
 $('#borrarHint').hidden=location.hash!=='#borrar-cuenta';
@@ -1905,7 +1946,7 @@ sb.auth.onAuthStateChange((evt,session)=>{
   if(evt==='PASSWORD_RECOVERY'){recuperando=true;if(uid){recuperando=false;go('perfil');$('#nPass').focus();toast('Escribe tu nueva contraseña')}}
   const u=session&&session.user;
   if(u&&cargado!==u.id){cargado=u.id;setTimeout(()=>cargar(u),0)}
-  if(!u){cargado=null;if(ORG)aplicaOrg(null);uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#top').classList.remove('hola');$('#topT').textContent='Con lo que hay';$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'))}
+  if(!u){cargado=null;if(ORG)aplicaOrg(null);uid=null;$('#nav').hidden=true;$('#bUser').hidden=true;$('#carga').hidden=true;$('#top').classList.remove('hola');$('#topT').textContent='Con lo que hay';$('#saludo').textContent='Recetas completas con tu despensa y tu cocina';$$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-auth'));pintaGoogle()}
 });
 }
 </script>
