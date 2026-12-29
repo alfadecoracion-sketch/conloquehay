@@ -3,7 +3,7 @@
      si no hay conexión, se usa la última copia guardada.
    - Iconos, fuentes y la librería de Supabase se guardan la primera vez y se reutilizan.
    - Las llamadas a Supabase (datos, cuentas, IA) nunca se guardan aquí. */
-const VERSION='clqh-1.05-a';
+const VERSION='clqh-2-a';
 const BASE=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 const EXTERNOS=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 
