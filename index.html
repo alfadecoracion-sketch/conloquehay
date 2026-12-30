@@ -1115,12 +1115,64 @@ Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetec
 };
 
 /* ---------- Claude ---------- */
+/* Preparar una foto para la IA. Algunos móviles devuelven el lienzo en blanco sin dar error: se comprueba
+   lo que sale, se prueba por otro camino y, si tampoco, se envía la foto original. Cada fallo tiene su aviso. */
+const FALLO_FOTO={
+  abrir:q=>`El móvil no me ha dejado abrir ${q}. Quítala con la × y vuelve a elegirla, mejor con «Galería».`,
+  tipo:q=>`No puedo leer ${q}: no es una foto normal (JPG o PNG). Haz una captura de pantalla de lo que quieres guardar y elige esa captura.`,
+  mini:q=>`El móvil me ha dado ${q} en miniatura y no se puede leer. Quítala con la × y elígela con «Galería».`,
+  vacia:q=>`${q[0].toUpperCase()+q.slice(1)} me llega en blanco. Quítala con la × y vuelve a elegirla, mejor con «Galería».`,
+  grande:q=>`El móvil no ha podido preparar ${q} porque pesa demasiado. Haz una captura de pantalla de esa foto y elige la captura.`};
+function tipoFoto(b){
+  const t=String.fromCharCode(...b.slice(0,12));
+  return b[0]===0xFF&&b[1]===0xD8?'image/jpeg':t.startsWith('\x89PNG')?'image/png':t.startsWith('RIFF')&&t.slice(8)==='WEBP'?'image/webp':t.startsWith('GIF8')?'image/gif':'';
+}
+/* quita los datos ocultos (lugar, móvil) de un JPEG sin tocar la imagen */
+function sinExif(b){
+  const tr=[b.subarray(0,2)];let i=2;
+  while(i+4<b.length&&b[i]===0xFF&&b[i+1]!==0xDA){const n=2+(b[i+2]<<8)+b[i+3];if(b[i+1]!==0xE1)tr.push(b.subarray(i,i+n));i+=n}
+  tr.push(b.subarray(i));return new Blob(tr,{type:'image/jpeg'});
+}
+const enBase64=b=>new Promise((r,j)=>{const l=new FileReader();l.onload=()=>r(l.result.split(',')[1]||'');l.onerror=j;l.readAsDataURL(b)});
+function lienzo(src,w,h){
+  const k=Math.min(1,1568/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));
+  const x=c.getContext('2d',{willReadFrequently:true}),sale=()=>c.toDataURL('image/jpeg',.82).split(',')[1]||'';
+  x.drawImage(src,0,0,c.width,c.height);const data=sale();
+  x.fillRect(0,0,c.width,c.height);const liso=sale().length;c.width=c.height=0;
+  return {data,lisa:data.length<=liso*1.03,liso};
+}
 async function prep(f){
-  const bm=await createImageBitmap(f).catch(()=>null);
-  let c;
-  if(bm){const k=Math.min(1,1568/Math.max(bm.width,bm.height));c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height)}
-  else{const img=await new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=URL.createObjectURL(f)});const k=Math.min(1,1568/Math.max(img.width,img.height));c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height)}
-  return {media_type:'image/jpeg',data:c.toDataURL('image/jpeg',.82).split(',')[1]};
+  let b,w=0,h=0,liso=0,abierta=false;
+  const mal=fallo=>({foto:fallo,info:{fallo,tipo:f.type||'',kb:Math.round((b?b.length:f.size||0)/1024),w,h}});
+  try{b=new Uint8Array(await f.arrayBuffer())}catch{throw mal('abrir')}
+  if(!b.length)throw mal('abrir');
+  const tipo=tipoFoto(b),bl=new Blob([b],{type:tipo||f.type});
+  const caminos=[async()=>{const m=await createImageBitmap(bl);return [m,m.width,m.height,()=>m.close()]},
+    async()=>{const u=URL.createObjectURL(bl),i=new Image();try{await new Promise((r,j)=>{i.onload=r;i.onerror=j;i.src=u})}catch(e){URL.revokeObjectURL(u);throw e}return [i,i.naturalWidth,i.naturalHeight,()=>URL.revokeObjectURL(u)]}];
+  for(const abre of caminos){
+    let o;try{o=await abre()}catch{continue}
+    abierta=true;w=o[1];h=o[2];
+    try{if(Math.max(w,h)<320)throw mal('mini');const r=lienzo(o[0],w,h);liso=r.liso;if(r.data&&!r.lisa)return {media_type:'image/jpeg',data:r.data}}
+    catch(e){if(e&&e.foto)throw e}
+    finally{o[3]()}
+  }
+  if(!abierta)throw mal(tipo?'abrir':'tipo');
+  if(!tipo)throw mal('vacia');
+  const data=await enBase64(tipo==='image/jpeg'?sinExif(b):bl).catch(()=>'');
+  const k=Math.min(1,1568/Math.max(w,h));
+  if(!data||data.length<=liso/(k*k)*1.3)throw mal('vacia');
+  if(data.length>4e6)throw mal('grande');
+  ev('foto_original',mal('lienzo').info);
+  return {media_type:tipo,data};
+}
+/* de una en una: varias capturas grandes a la vez pueden dejar al móvil sin memoria */
+async function prepTodas(fs,ctl){
+  const l=[];
+  for(const f of fs){
+    if(ctl.signal.aborted)throw new DOMException('','AbortError');
+    try{l.push(await prep(f))}catch(e){const c=e&&e.foto||'abrir';ev('foto_fallo',e&&e.info||{fallo:c});throw{msg:FALLO_FOTO[c](fs.length>1?`la foto ${l.length+1}`:'la foto')}}
+  }
+  return l;
 }
 function parseJSON(t){
   try{return JSON.parse(t)}catch{}
@@ -1130,20 +1182,20 @@ function parseJSON(t){
   return null;
 }
 async function ask(prompt,{files,statusEl,stopBtn,btn,msg,maxTokens}){
-  const ctl=new AbortController();stopBtn.hidden=false;stopBtn.onclick=()=>ctl.abort();btn.disabled=true;
+  const ctl=new AbortController();let red=false;stopBtn.hidden=false;stopBtn.onclick=()=>ctl.abort();btn.disabled=true;
   statusEl.className='status';statusEl.textContent=msg;
   try{
     if(!enLinea())throw{msg:'Sin conexión. Para pedir recetas a la IA hace falta internet. Tu despensa, tus recetas guardadas y la compra sí funcionan.'};
-    const images=files&&files.length?await Promise.all(files.slice(0,lim.images.maxCount).map(prep)):[];
+    const images=files&&files.length?await prepTodas(files.slice(0,lim.images.maxCount),ctl):[];
     const {data:{session}}=await sb.auth.getSession();
     if(!session)throw{msg:'Tu sesión ha caducado. Vuelve a entrar.'};
-    const r=await fetch(SB_URL+'/functions/v1/ia',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt:prompt+'\n\nResponde ÚNICAMENTE con el JSON, sin texto antes ni después.',images,max_tokens:maxTokens||5000})});
+    red=true;const r=await fetch(SB_URL+'/functions/v1/ia',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt:prompt+'\n\nResponde ÚNICAMENTE con el JSON, sin texto antes ni después.',images,max_tokens:maxTokens||5000})});red=false;
     const out=await r.json().catch(()=>({}));
     if(!r.ok)throw{msg:out.error||'Algo falló. Vuelve a intentarlo.'};
     const v=parseJSON(out.text||'');
     if(!v)throw{msg:out.truncado?'La respuesta salió demasiado larga. Vuelve a intentarlo.':'La respuesta no ha llegado bien. Vuelve a intentarlo.'};
     statusEl.textContent='';return v;
-  }catch(e){if(e&&e.name==='AbortError'){statusEl.textContent='Parado.'}else{statusEl.className='status err';statusEl.textContent=(e&&e.msg)||'Sin conexión. Vuelve a intentarlo.'}return null}
+  }catch(e){if(e&&e.name==='AbortError'){statusEl.textContent='Parado.'}else{statusEl.className='status err';statusEl.textContent=(e&&e.msg)||(red?'Se ha cortado la conexión. Comprueba internet y vuelve a intentarlo.':'Algo ha fallado en la aplicación. Ciérrala, ábrela y vuelve a intentarlo.')}return null}
   finally{stopBtn.hidden=true;btn.disabled=false}
 }
 function setupFotos(inputs,thumbs,btn,alCambiar){
@@ -1816,11 +1868,11 @@ $('#bArGuardar').onclick=async()=>{
   const r=await ask(`Eres un asistente de cocina. ${origen}${vid?'\nViene de un vídeo: si a un ingrediente no le pone cantidad, deja "cantidad" vacía; no la calcules. Si solo cuenta de qué va el vídeo y no da ingredientes ni pasos concretos, responde {"error":"no_receta"}.':''}
 Conviértela en una ficha ordenada en español de España. Respeta FIELMENTE la receta original: no inventes ni quites ingredientes, no cambies cantidades ni la forma de hacerla. Solo ordena: separa cantidad y nombre de cada ingrediente, divide la elaboración en pasos claros y numerables, y pon en "minutos" el tiempo de cada paso cuando sea una cocción o una espera (0 si no lo tiene). Si no tiene nombre, pon uno descriptivo y corto. Estima raciones, tiempos, dificultad y utensilios necesarios. Si hay trucos o la forma de conservarla en el original, ponlos en "consejos" y "conservacion". Respeta el aparato que use el original (freidora de aire, horno, microondas, olla exprés…); si el original no lo dice, elige el más probable. En "alternativas" pon 1 o 2 formas de hacerla con otros aparatos, empezando por los que tiene la persona, con los cambios concretos (temperatura, tiempo, recipiente). Aparatos que tiene la persona: ${S.cocina.equipos.map(e=>e.nombre).join(', ')||'no indicados'}.
 "categoria" debe ser exactamente una de: ${CATS.join(', ')}. "principal" es el ingrediente principal en una o dos palabras.
-Si no hay ninguna receta, responde {"error":"no_receta"}.
+${files?'Si las fotos están en blanco o tan borrosas que no se pueden leer, responde {"error":"ilegible"}.\n':''}Si no hay ninguna receta, responde {"error":"no_receta"}.
 Responde solo con JSON:
 {"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil|Media|Difícil","categoria":"","principal":"","utensilios":["Olla"],"ingredientes":[{"cantidad":"300 g","nombre":"lentejas"}],"pasos":[{"texto":"","minutos":0}],"consejos":[],"conservacion":"","alternativas":[{"aparato":"Freidora de aire","cambios":"180 °C durante 15 min, dando la vuelta a mitad"}]${files?',"incompleta":""':''}}`,{files,statusEl:st,stopBtn:$('#sAr'),btn:$('#bArGuardar'),msg:files?'Leyendo la receta de la foto…':'Ordenando tu receta…',maxTokens:5000});
   if(!r){if(arTab==='escribir')$('#bArTal').hidden=false;return}
-  if(r.error||!r.titulo||(!(r.ingredientes||[]).length&&!(r.pasos||[]).length)){if(web&&web.video){pintaVideo(web);return}st.className='status err';st.textContent=files?'No encuentro una receta en la foto. Prueba con una foto más cercana y con buena luz.':web?'No encuentro una receta escrita en esa página. Copia el texto y pégalo en «Pegar texto».':'No he entendido la receta. Revisa el texto y vuelve a probar.';return}
+  if(r.error||!r.titulo||(!(r.ingredientes||[]).length&&!(r.pasos||[]).length)){if(web&&web.video){pintaVideo(web);return}st.className='status err';st.textContent=files?(ev('receta_foto_sin',{motivo:r.error||'incompleta',n:files.length}),r.error==='ilegible'?'La foto me llega borrosa o en blanco y no la puedo leer. Prueba con otra más cercana y con buena luz.':'He leído la foto, pero no veo ninguna receta en ella. Comprueba que salgan los ingredientes o los pasos.'):web?'No encuentro una receta escrita en esa página. Copia el texto y pégalo en «Pegar texto».':'No he entendido la receta. Revisa el texto y vuelve a probar.';return}
   if(files&&r.incompleta){pintaFalta(r);return}
   guardarPropia(r,web?'enlace':arTab,web||arWeb);
 };
