@@ -563,6 +563,7 @@ details.ut{margin:16px 0 0}details.ut summary{min-height:48px;font-size:var(--t3
 html,body,.sheet,.lsbox{overscroll-behavior-y:contain}
 .dibus{display:flex;align-items:center;justify-content:center;gap:24px;height:216px;padding:72px 16px 32px;font-size:64px;line-height:1;background:var(--tomS)}
 .dibus+.cu{border-radius:24px 24px 0 0;margin-top:-24px}.dibus~.cu,.dibus{position:relative}
+.pocas{display:flex;gap:16px;background:#fff4cf;border-radius:24px;padding:16px;margin:0 0 24px}.pocas>span{flex:none;width:48px;font-size:40px;line-height:48px;text-align:center}.pocas b{font-size:var(--t2);line-height:28px}.pocas p{margin:8px 0 16px}.pocas button{min-height:48px}
 /* resto de páginas */
 .fotoB{text-decoration:none}.fotoB.comp{min-height:88px;margin:0 0 16px;gap:16px}.fotoB.comp svg{width:40px;height:40px}.fotoB.comp b{font-size:var(--t2);line-height:24px}.fotoB.comp small{margin-top:0}
 .fotoB.on{background:var(--tom);color:#fff;box-shadow:0 4px 0 #132c66}
@@ -673,13 +674,15 @@ window.addEventListener('online',()=>{pintaOff();sincroniza()});
 window.addEventListener('offline',pintaOff);
 /* recetas propuestas y receta abierta: se guardan en el móvil para que una recarga no las borre (24 h) */
 /* títulos ya propuestos, para no repetir: p = con lo que tengo, s = temporada, h = cuidarte */
-let vistas={p:[],s:[],h:[]};
+let vistas={p:[],s:[],h:[]},repes=false;
 function noRepitas(k){const v=vistas[k];return v.length?`
 YA PROPUESTAS, NO LAS REPITAS: ${v.join('; ')}. Propón platos distintos de verdad: no vale el mismo plato con otro nombre ni cambiando un solo ingrediente. Cambia de ingrediente principal, de técnica o de tipo de plato.`:''}
 function soloNuevas(k,l){
   const pal=t=>new Set(ntw(t).split(/[^a-zñ]+/).filter(w=>w.length>3)),ya=vistas[k].map(pal);
   const rep=x=>{const a=pal(x.titulo);return ya.some(b=>{const c=[...a].filter(w=>b.has(w)).length;return c&&c/Math.max(a.size,b.size)>=.8})};
   const n=l.filter(x=>!rep(x)),o=n.length?n:l;
+  if(k==='p')repes=!n.length&&!!l.length;
+  if(!n.length)vistas[k]=[]; /* se acabaron las ideas: se empieza la vuelta otra vez */
   vistas[k]=vistas[k].concat(o.map(x=>String(x.titulo).slice(0,80))).slice(-24);return o;
 }
 function pintaBtnRec(){$('#bRec').textContent=props.length?'Proponer otras recetas':'Proponer recetas'}
@@ -1155,7 +1158,7 @@ CONGELADOR: ${zona('congelador')}.
 DESPENSA: ${zona('despensa')}.
 GUSTOS: ${p.gustos||'sin indicar'}.${b.length?`\nRECETAS QUE LE ENCANTAN: ${b.join('; ')}.`:''}${m.length?`\nRECETAS QUE NO LE GUSTARON: ${m.join('; ')}.`:''}`;
 }
-$('#props').addEventListener('click',e=>{if(e.target.closest('#otras')){$('#stRec').scrollIntoView({behavior:'smooth',block:'center'});$('#bRec').click()}});
+$('#props').addEventListener('click',e=>{if(e.target.closest('#otras')){$('#stRec').scrollIntoView({behavior:'smooth',block:'center'});$('#bRec').click()}else if(e.target.closest('#faltaPoco')){$('#modo [data-m=B]').click();$('#stRec').scrollIntoView({behavior:'smooth',block:'center'});$('#bRec').click()}});
 $('#bRec').onclick=async()=>{
   if(!perfilCompleto()){toast('Primero añade tus utensilios en Mi cocina');go('cocina');return}
   if(!S.despensa.ingredientes.length&&modo==='A'){$('#stRec').className='status err';$('#stRec').textContent='Apunta antes lo que tienes: fotos nuevas o a mano.';return}
@@ -1165,17 +1168,27 @@ $('#bRec').onclick=async()=>{
 ${contexto()}
 REGLAS: cada receta debe poder hacerse SOLO con el equipamiento disponible (si no hay horno, nada de horno, etc.). Respeta las restricciones. ${reglaModo}
 Tipo de plato: ${tipo==='Todos'?'cualquiera':tipo}. ${tiempo?`Tiempo total máximo: ${tiempo} minutos.`:''} ${dific!=='Todas'?`Dificultad: ${dific}.`:''} ${extra?`Petición: ${extra}.`:''}
-Aprovecha primero lo perecedero y lo que caduca antes.${noRepitas('p')}
+Aprovecha primero lo perecedero y lo que caduca antes. Si con lo que hay no salen 4 platos distintos y apetecibles, propón menos: nunca rellenes con platos forzados.${noRepitas('p')}
 Responde solo con JSON:
 {"recetas":[{"titulo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"usa":["tomate","huevo"],"faltan":[{"nombre":"nata para cocinar","cantidad":"200 ml"}]}]}`,{statusEl:$('#stRec'),stopBtn:$('#sRec'),btn:$('#bRec'),msg:'Pensando recetas para tu cocina…'});
   if(!r)return;props=soloNuevas('p',(r.recetas||[]).filter(x=>x&&x.titulo));for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();guardaSesion();ev('recetas_pedidas',{modo,n:props.length});
 };
 function tarjeta(x,i,pre){const f=(x.faltan||[]).filter(y=>y&&y.nombre),ver={p:'ver',s:'vs',h:'vh'}[pre],fc={p:'fc',s:'fcs',h:'fch'}[pre];return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb">${x.motivo?`<span class="motivo">${esc(x.motivo)}</span>`:''}<h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-${ver}="${i}">Ver receta completa</button>${f.length?`<button data-${fc}="${i}">Añadir a la compra</button>`:''}</div></div></article>`}
 function misHoy(){const mx=modo==='A'?0:2;return S.recetario.recetas.map((x,i)=>({x,i,f:faltanDe(x)})).filter(o=>esPropia(o.x)&&(o.x.ingredientes||[]).length&&o.f.length<=mx).sort((a,b)=>a.f.length-b.f.length||(b.x.fav?1:0)-(a.x.fav?1:0)).slice(0,3)}
+/* menos de 4 recetas (o ninguna nueva): se dice con gracia y con una salida a mano */
+function avisoPocas(){
+  const n=props.length;if(n>=4&&!repes)return '';
+  const pocos=S.despensa.ingredientes.length<12,cuantas=n===1?'una receta':`${['','','dos','tres'][n]} recetas`;
+  const [e,t,p]=repes?['🙈','¡Me has dejado sin ideas nuevas!','Con lo que hay en casa ya te lo he enseñado todo. Te repito las mejores.']:
+    !n?['🦗','En tu cocina se oyen los grillos',pocos?'Con tan poca cosa no me sale ningún plato nuevo. Apunta algo más y me pongo el delantal.':'Esta vez no me sale ningún plato nuevo. Prueba otra vez o cambia el tiempo o el tipo de plato.']:
+    pocos?['🧐',n===1?'Tu nevera está a dieta':'Tu nevera anda ligera de equipaje',`Solo me ${n===1?'ha':'han'} salido ${cuantas}. Apunta alguna cosa más y verás cómo me vengo arriba.`]:
+    ['👨‍🍳',n===1?'Esta vez, una y buena':'Esta vez, pocas pero buenas',`Solo me ${n===1?'ha':'han'} salido ${cuantas} que no te haya enseñado ya.`];
+  return `<div class="pocas" role="status"><span aria-hidden="true">${e}</span><div><b>${t}</b><p>${p}</p><div class="row"><button type="button" class="pri" data-abrir="mano">Apuntar más cosas</button>${modo==='A'?'<button type="button" id="faltaPoco">Ver platos si compro algo</button>':''}</div></div></div>`;
+}
 function pintarProps(quieto){
   pintaBtnRec();
   const mh=misHoy();
-  $('#props').innerHTML=(mh.length?`<div class="mias"><h3>De tu recetario</h3>${mh.map(o=>`<div class="it"><div><b>${esc(o.x.titulo)}</b><br><small class="hint">${o.f.length?'Te falta: '+esc(o.f.map(y=>y.nombre).join(', ')):'Puedes hacerla hoy'}</small></div><button class="pri" data-vr="${o.i}">Ver</button></div>`).join('')}</div>`:'')+(props.length?`<h2 class="propsT">Puedes hacer</h2>`+props.map((x,i)=>tarjeta(x,i,'p')).join('')+'<button type="button" class="big" id="otras" style="width:100%;margin:0 0 24px">Proponer otras recetas</button>':'<p class="hint">No salieron recetas. Prueba con otra opción o más ingredientes.</p>');
+  $('#props').innerHTML=(mh.length?`<div class="mias"><h3>De tu recetario</h3>${mh.map(o=>`<div class="it"><div><b>${esc(o.x.titulo)}</b><br><small class="hint">${o.f.length?'Te falta: '+esc(o.f.map(y=>y.nombre).join(', ')):'Puedes hacerla hoy'}</small></div><button class="pri" data-vr="${o.i}">Ver</button></div>`).join('')}</div>`:'')+avisoPocas()+(props.length?`<h2 class="propsT">Puedes hacer</h2>`+props.map((x,i)=>tarjeta(x,i,'p')).join('')+'<button type="button" class="big" id="otras" style="width:100%;margin:0 0 24px">Proponer otras recetas</button>':'');
   if(!quieto)$('#props').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function faltaACompra(f,titulo){let n=0;(f||[]).forEach(y=>{if(!y||!y.nombre)return;const t=`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`;if(!S.compra.items.some(z=>norm(z.t)===norm(t))){S.compra.items.push({t,hecho:false,receta:titulo||''});n++}});save('compra');renderCompra();toast(n?`${n} cosa(s) añadidas a la compra`:'Ya estaba en la lista')}
@@ -2137,7 +2150,7 @@ async function cargar(user){
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
-    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 C)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 D)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 /* ---------- modo familiar (Acción 2.07) ---------- */
 function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
