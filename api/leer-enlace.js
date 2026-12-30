@@ -13,7 +13,7 @@ const PLAZO_MS = 15_000;
 const MAX_TEXTO = 12_000;
 
 class ErrorEnlace extends Error {
-  constructor(code, estado = 422) { super(code); this.code = code; this.estado = estado; }
+  constructor(code, estado = 422, datos = {}) { super(code); this.code = code; this.estado = estado; this.datos = datos; }
 }
 
 /* ---------- red: nunca a direcciones internas ---------- */
@@ -142,29 +142,93 @@ function textoPagina(html) {
   const i = zona.search(/ingredientes/i);
   return i > 5000 ? zona.slice(i - 1500) : zona;
 }
+/* ---------- YouTube ---------- */
+function idYoutube(u) {
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  const id = host === 'youtu.be' ? u.pathname.slice(1).split('/')[0]
+    : host === 'youtube.com' ? u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|live|embed)\/([^/]+)/) || [])[1] : '';
+  return /^[\w-]{11}$/.test(id || '') ? id : '';
+}
+// Con clave (YOUTUBE_API_KEY en Vercel) se usa la API oficial. Sin ella, lo que se pueda leer de la página.
+async function datosYoutube(id, url, signal) {
+  const clave = process.env.YOUTUBE_API_KEY;
+  if (clave) {
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${id}`, { headers: { 'X-Goog-Api-Key': clave }, signal });
+    if (r.ok) {
+      const v = ((await r.json()).items || [])[0];
+      if (!v) throw new ErrorEnlace('no_existe');
+      return { titulo: v.snippet.title || '', canal: v.snippet.channelTitle || '', descripcion: v.snippet.description || '' };
+    }
+    console.error('youtube api', r.status);
+  }
+  const [ficha, pagina] = await Promise.allSettled([
+    descarga(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`, signal),
+    descarga(url, signal),
+  ]);
+  let o = {};
+  try { o = JSON.parse(ficha.value.texto); } catch { /* sin ficha */ }
+  return { titulo: o.title || '', canal: o.author_name || '', descripcion: pagina.value ? deVideo(pagina.value.texto) : null };
+}
+// Muchos canales ponen en la descripción el enlace a la receta de su web.
+function enlacesReceta(descripcion) {
+  const out = [];
+  for (const linea of descripcion.split('\n')) {
+    for (const [u] of linea.matchAll(/https?:\/\/[^\s<>"]+/g)) {
+      if (/youtu|instagram|tiktok|facebook|twitter|x\.com|pinterest|amazon|amzn|t\.me|whatsapp|patreon|spotify|linktr/i.test(u)) continue;
+      out.push({ u: u.replace(/[).,;]+$/, ''), n: /receta|ingredient|recipe/i.test(linea) ? 0 : 1 });
+    }
+  }
+  return out.sort((a, b) => a.n - b.n).slice(0, 2).map((x) => x.u);
+}
+const traeReceta = (t) => /ingredient/i.test(t) || (t.match(/\d\s*(?:g|gr|gramos|kg|ml|cl|l|cucharad\w*|cdas?|cditas?|tazas?|vasos?|dientes?|huevos?)\b/gi) || []).length >= 3;
+async function leerYoutube(id, signal) {
+  const url = `https://www.youtube.com/watch?v=${id}`;
+  const { titulo, canal, descripcion } = await datosYoutube(id, url, signal);
+  const datos = { titulo: titulo.slice(0, 120), sitio: canal ? `${canal} (YouTube)`.slice(0, 60) : 'YouTube', url, video: true };
+  if (descripcion === null) throw new ErrorEnlace('video', 422, { ...datos, bloqueado: true });
+  if (!traeReceta(descripcion)) {
+    const webs = await Promise.allSettled(enlacesReceta(descripcion).map((u) => descarga(u, signal)));
+    for (const w of webs) {
+      const texto = w.value && deDatos(w.value.texto);
+      if (texto) return { ...datos, texto: texto.slice(0, MAX_TEXTO) };
+    }
+    throw new ErrorEnlace('video', 422, datos);
+  }
+  return { ...datos, texto: descripcion.slice(0, MAX_TEXTO) };
+}
 function deVideo(html) {
   const m = html.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
-  try { return m ? JSON.parse(`"${m[1]}"`) : ''; } catch { return ''; }
+  try { return m ? JSON.parse(`"${m[1]}"`) : null; } catch { return null; } // null: no se ha podido leer
 }
 
 async function leer(txt) {
   const signal = AbortSignal.timeout(PLAZO_MS);
   const pedida = validaUrl(txt), host = pedida.hostname.replace(/^www\./, '');
-  const red = /(^|\.)(instagram|tiktok|facebook|youtube|pinterest)\.com$|^youtu\.be$|^fb\.watch$|^pin\.it$/.test(host);
+  const yt = idYoutube(pedida);
+  if (yt) return leerYoutube(yt, signal);
+  // Instagram y Facebook no permiten la lectura automática: ni se intenta, la app ofrece otra salida.
+  if (/(^|\.)(instagram|facebook)\.com$|^fb\.watch$/.test(host)) {
+    if (/instagram/.test(host)) pedida.search = '';
+    throw new ErrorEnlace('video', 422, { titulo: '', sitio: /instagram/.test(host) ? 'Instagram' : 'Facebook', url: pedida.href, video: true });
+  }
+  const red = /(^|\.)(youtube|pinterest)\.com$|^pin\.it$/.test(host);
   if (/(^|\.)tiktok\.com$/.test(host)) {
     const { texto } = await descarga(`https://www.tiktok.com/oembed?url=${encodeURIComponent(pedida.href)}`, signal);
     let o = {};
     try { o = JSON.parse(texto); } catch { /* sin datos */ }
-    if (String(o.title || '').length < 60) throw new ErrorEnlace('video');
-    return { texto: String(o.title).slice(0, MAX_TEXTO), sitio: 'TikTok', titulo: '', url: pedida.href };
+    const autor = o.author_name ? `${o.author_name} (TikTok)`.slice(0, 60) : 'TikTok';
+    pedida.search = '';
+    const datos = { titulo: String(o.title || '').replace(/#\S+/g, '').trim().slice(0, 90), sitio: autor, url: pedida.href, video: true };
+    if (!traeReceta(String(o.title || ''))) throw new ErrorEnlace('video', 422, datos);
+    return { ...datos, texto: String(o.title).slice(0, MAX_TEXTO) };
   }
   const { url, texto: html } = await descarga(pedida.href, signal);
   const titulo = meta(html, 'og:title') || sinEtiquetas((html.match(/<title\b[^>]*>([\s\S]*?)<\/title/i) || [])[1]);
   const sitio = (meta(html, 'og:site_name') || url.hostname.replace(/^www\./, '')).slice(0, 60);
   let texto = deDatos(html);
   if (!texto && red) {
-    texto = deVideo(html) || meta(html, 'og:description');
-    if (texto.length < 60) throw new ErrorEnlace('video');
+    texto = meta(html, 'og:description');
+    if (texto.length < 60) throw new ErrorEnlace('video', 422, { titulo: titulo.slice(0, 90), sitio, url: url.href, video: true });
   }
   if (!texto) texto = textoPagina(html);
   if (texto.length < 80) throw new ErrorEnlace('vacia');
@@ -175,7 +239,7 @@ const MENSAJES = {
   direccion: 'Ese enlace no parece válido. Cópialo entero desde la barra de direcciones.',
   no_existe: 'Esa página ya no existe. Comprueba el enlace.',
   no_web: 'Ese enlace no es una página web. Si es una foto, usa la pestaña «Foto».',
-  video: 'Ese vídeo no trae la receta escrita. Copia la descripción y pégala en «Pegar texto», o haz una captura y usa «Foto».',
+  video: 'No encuentro la receta escrita en ese vídeo.',
   vacia: 'No he podido leer nada en esa página. Copia la receta y pégala en «Pegar texto».',
   bloqueada: 'Esa web no me deja leerla. Copia la receta y pégala en «Pegar texto».',
 };
@@ -193,8 +257,8 @@ module.exports = async (req, res) => {
   } catch (e) {
     const code = e instanceof ErrorEnlace ? e.code : 'bloqueada';
     if (!(e instanceof ErrorEnlace)) console.error('leer-enlace', e && (e.code || e.name));
-    return res.status(e instanceof ErrorEnlace ? e.estado : 422).json({ error: MENSAJES[code], code });
+    return res.status(e instanceof ErrorEnlace ? e.estado : 422).json({ error: MENSAJES[code], code, ...(e.datos || {}) });
   }
 };
 module.exports.config = { maxDuration: 30 };
-Object.assign(module.exports, { leer, ipPublica, validaUrl, deDatos, textoPagina });
+Object.assign(module.exports, { leer, ipPublica, validaUrl, deDatos, textoPagina, idYoutube, enlacesReceta, traeReceta });

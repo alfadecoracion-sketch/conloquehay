@@ -31,3 +31,10 @@ Publicada en https://conloquehay.vercel.app
 
 - Cocinar → «¿Te apetece algo en concreto?»: primero salen las recetas propias que coinciden (sin IA) y después 4 opciones de la IA con lo que falta. Gasta una consulta diaria por búsqueda.
 - Recetario → «+ Añadir receta» → «Enlace»: `api/leer-enlace.js` (función de Vercel, se publica sola con la web) lee la página y la IA la ordena. Solo responde a usuarios con sesión, no guarda nada y no abre direcciones internas. La receta guarda la dirección original en `enlace`.
+
+### Vídeos de YouTube, Instagram y TikTok
+
+- **YouTube**: con la variable `YOUTUBE_API_KEY` en Vercel se lee la descripción con la API oficial (YouTube Data API v3). Sin ella se intenta leer la página, y YouTube puede bloquearlo. Si la descripción no trae la receta pero enlaza a una web que sí, se lee esa web.
+- **TikTok**: ficha pública (oEmbed). **Instagram y Facebook**: no permiten la lectura automática, así que se ofrece captura, pegar el texto o guardar solo el vídeo.
+- Sin receta escrita no se inventan cantidades. Un vídeo guardado sin receta se completa después desde su ficha.
+- **Compartir en Android**: `share_target` en `manifest.json`. `sw.js` recibe el envío en `/compartir`, lo deja en la caché `clqh-compartido` y la página lo recoge y lo borra. Solo funciona con la app instalada; iPhone no lo admite en apps web.
