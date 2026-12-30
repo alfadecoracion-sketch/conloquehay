@@ -201,16 +201,21 @@ function deVideo(html) {
   try { return m ? JSON.parse(`"${m[1]}"`) : null; } catch { return null; } // null: no se ha podido leer
 }
 
+function cierraMeta(u) {
+  const ig = /(^|\.)(instagram\.com|instagr\.am)$/.test(u.hostname);
+  if (!ig && !/(^|\.)(facebook\.com|fb\.watch)$/.test(u.hostname)) return;
+  const limpia = new URL(u);
+  if (ig) limpia.search = '';
+  throw new ErrorEnlace('video', 422, { titulo: '', sitio: ig ? 'Instagram' : 'Facebook', url: limpia.href, video: true });
+}
+
 async function leer(txt) {
   const signal = AbortSignal.timeout(PLAZO_MS);
   const pedida = validaUrl(txt), host = pedida.hostname.replace(/^www\./, '');
   const yt = idYoutube(pedida);
   if (yt) return leerYoutube(yt, signal);
   // Instagram y Facebook no permiten la lectura automática: ni se intenta, la app ofrece otra salida.
-  if (/(^|\.)(instagram|facebook)\.com$|^fb\.watch$/.test(host)) {
-    if (/instagram/.test(host)) pedida.search = '';
-    throw new ErrorEnlace('video', 422, { titulo: '', sitio: /instagram/.test(host) ? 'Instagram' : 'Facebook', url: pedida.href, video: true });
-  }
+  cierraMeta(pedida);
   const red = /(^|\.)(youtube|pinterest)\.com$|^pin\.it$/.test(host);
   if (/(^|\.)tiktok\.com$/.test(host)) {
     const { texto } = await descarga(`https://www.tiktok.com/oembed?url=${encodeURIComponent(pedida.href)}`, signal);
@@ -223,6 +228,7 @@ async function leer(txt) {
     return { ...datos, texto: String(o.title).slice(0, MAX_TEXTO) };
   }
   const { url, texto: html } = await descarga(pedida.href, signal);
+  cierraMeta(url); // enlaces cortos que acaban en Instagram o Facebook
   const titulo = meta(html, 'og:title') || sinEtiquetas((html.match(/<title\b[^>]*>([\s\S]*?)<\/title/i) || [])[1]);
   const sitio = (meta(html, 'og:site_name') || url.hostname.replace(/^www\./, '')).slice(0, 60);
   let texto = deDatos(html);

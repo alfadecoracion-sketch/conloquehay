@@ -434,7 +434,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
     <button type="button" class="manoB" id="bPegaUrl" style="margin:8px 0 0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4h6v3H9z"/><path d="M9 5H6v15h12V5h-3"/></svg><span>Pegar el enlace que he copiado</span></button>
     <details class="ayu"><summary>¿Cómo copio el enlace?</summary><ul>
      <li><b>YouTube:</b> debajo del vídeo, pulsa «Compartir» y luego «Copiar enlace».</li>
-     <li><b>Instagram y TikTok:</b> pulsa la flecha de compartir del vídeo y luego «Copiar enlace».</li>
+     <li><b>Instagram y TikTok:</b> pulsa la flecha de compartir del vídeo y luego «Copiar enlace». En Instagram hará falta también una captura del texto.</li>
      <li><b>Una web:</b> toca la dirección, arriba del todo, y cópiala.</li>
      <li><b>Más rápido en Android:</b> si has instalado esta app, pulsa «Compartir» en el vídeo y elige «Con lo que hay». Si no la ves, busca en «Más».</li></ul></details></div>
    <div data-ap="pegar" hidden><label class="f" for="arTxt">Pega aquí la receta</label><textarea id="arTxt" rows="8" placeholder="Copiada de una web, de un mensaje o de un correo"></textarea></div>
@@ -579,7 +579,7 @@ html,body,.sheet,.lsbox{overscroll-behavior-y:contain}
 .dibus{display:flex;align-items:center;justify-content:center;gap:24px;height:216px;padding:72px 16px 32px;font-size:64px;line-height:1;background:var(--tomS)}
 .dibus+.cu{border-radius:24px 24px 0 0;margin-top:-24px}.dibus~.cu,.dibus{position:relative}
 .ayu{margin:8px 0 0}.ayu summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--tom);font-weight:600;text-decoration:underline}.ayu ul{margin:0;padding-left:24px}.ayu li{margin:0 0 8px}
-.arVid{background:#fff4cf;border-radius:16px;padding:16px;margin:16px 0}.arVid p{margin:8px 0 16px}.arVid button{width:100%;margin:0 0 8px}.arVid button:last-child{margin:0}
+.arVid{background:#fff4cf;border-radius:16px;padding:16px;margin:16px 0}.arVid p{margin:8px 0 16px}.arVid ol{margin:8px 0;padding-left:24px}.arVid li{margin:0 0 8px}.arVid button{width:100%;margin:0 0 8px}.arVid button:last-child{margin:0}
 .busq{margin:0 0 16px}.bus{display:flex;gap:8px}.busC{flex:1;min-width:0;display:flex;align-items:center;background:#fff;border-radius:16px;border:1px solid #c3cee6;padding-right:4px}.busC:focus-within{border-color:var(--tom);box-shadow:0 0 0 1px var(--tom)}
 .busC input{flex:1;min-width:0;width:auto;min-height:56px;border:0;border-radius:16px;padding:8px 0 8px 16px;background:none;outline:0}.busC .mic{flex:none;width:48px;min-height:48px;padding:0;border:0;border-radius:16px;background:none;color:var(--tom);display:flex;align-items:center;justify-content:center}.busC .mic.on{background:#c0392b;color:#fff}
 .bus svg{width:24px;height:24px}.bus .pri{flex:none;width:56px;min-height:56px;padding:0;border-radius:16px;display:flex;align-items:center;justify-content:center}
@@ -1710,7 +1710,7 @@ function pintaVideo(v){
   arWeb={url:v.url,sitio:v.sitio||'',titulo:v.titulo||'',video:true};
   const ya=S.recetario.recetas.find(x=>x.enlace===v.url&&x!==arEdit);if(ya){cerrarAdd();toast('Este vídeo ya lo tenías guardado');refrescaFaltas(ya);abrir(ya);return}
   const ig=v.bloqueado||/^(instagram|facebook)$/i.test(v.sitio||''),b=$('#arVid');
-  b.innerHTML=`<b>${v.bloqueado?'YouTube no me ha dejado leer la descripción':ig?`${esc(v.sitio)} no me deja leer sus publicaciones`:'Este vídeo no trae la receta escrita'}</b><p>${ig?'Abre la descripción del vídeo, haz una captura de pantalla y súbela. Yo la ordeno y guardo también el enlace.':'Si los ingredientes salen en pantalla o en un comentario, haz una captura y súbela. No me invento cantidades.'}</p><button type="button" class="pri" data-av="foto">Subir una captura</button><button type="button" data-av="pegar">Pegar el texto</button>${arEdit?'':'<button type="button" data-av="solo">Guardar solo el vídeo</button>'}`;
+  b.innerHTML=`<b>${v.bloqueado?'YouTube no me ha dejado leer la descripción':ig?`${esc(v.sitio)} no me deja leer la receta, pero con una captura sí puedo`:'Este vídeo no trae la receta escrita'}</b>${ig?'<ol><li>Abre la publicación y pulsa «más» para ver el texto entero.</li><li>Haz una captura de pantalla. Si es largo, haz varias.</li><li>Vuelve aquí y súbelas.</li></ol>':''}<p>${ig?'Guardo la receta y también el enlace.':'Si los ingredientes salen en pantalla o en un comentario, haz una captura y súbela. No me invento cantidades.'}</p><button type="button" class="pri" data-av="foto">Subir una captura</button><button type="button" data-av="pegar">Pegar el texto</button>${arEdit?'':'<button type="button" data-av="solo">Guardar solo el vídeo</button>'}`;
   b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'center'});ev('video_sin_receta',{sitio:(String(v.url).match(/youtube|instagram|tiktok|facebook/)||['otro'])[0]});
 }
 $('#arVid').onclick=e=>{
@@ -1718,6 +1718,14 @@ $('#arVid').onclick=e=>{
   if(c!=='solo'){$('#arVid').hidden=true;arPestana(c);if(c==='foto')$('#fAr').click();else $('#arTxt').focus();return}
   guardarPropia({titulo:arWeb.titulo||`Vídeo de ${arWeb.sitio||'receta'}`},'video',arWeb);
 };
+/* Instagram y Facebook: no hace falta ni preguntar al servidor */
+function enlaceMeta(t){
+  let u;try{u=new URL(urlEn(t))}catch{return null}
+  const ig=/(^|\.)(instagram\.com|instagr\.am)$/.test(u.hostname);if(!ig&&!/(^|\.)(facebook\.com|fb\.watch)$/.test(u.hostname))return null;
+  if(ig)u.search='';return {url:u.href,sitio:ig?'Instagram':'Facebook',titulo:''};
+}
+$('#arUrl').onchange=()=>{if(!enlaceMeta($('#arUrl').value))$('#arVid').hidden=true};
+$('#arUrl').onpaste=()=>setTimeout(()=>{const m=enlaceMeta($('#arUrl').value);if(m){$('#stAr').textContent='';pintaVideo(m)}},0);
 $('#bPegaUrl').onclick=async()=>{
   const st=$('#stAr');let t='';
   try{t=await navigator.clipboard.readText()}catch{st.className='status err';st.textContent='No puedo leer lo copiado. Mantén pulsado el recuadro y elige «Pegar».';return}
@@ -1777,6 +1785,7 @@ $('#bArGuardar').onclick=async()=>{
   else if(arTab==='pegar'){texto=$('#arTxt').value.trim();if(texto.length<20){st.className='status err';st.textContent='Pega aquí el texto de la receta.';return}}
   else if(arTab==='enlace'){
     const u=urlEn($('#arUrl').value);if(!u){st.className='status err';st.textContent='Pega aquí el enlace de la receta. Suele empezar por https://';return}
+    const meta=enlaceMeta(u);if(meta){pintaVideo(meta);return}
     web=await leerEnlace(u,{st,stop:$('#sAr'),btn:$('#bArGuardar')});if(!web||$('#addRec').hidden||arTab!=='enlace')return;
     const ya=S.recetario.recetas.find(x=>x.enlace===web.url);if(ya){cerrarAdd();toast('Esta receta ya la tenías guardada');refrescaFaltas(ya);abrir(ya);return}
     texto=`${web.titulo?`TÍTULO DE LA PÁGINA: ${web.titulo}\n`:''}${web.texto}`;
