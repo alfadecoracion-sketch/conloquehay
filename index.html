@@ -1420,9 +1420,275 @@ const POCO=new Set(['cebolla','ajo','limon','yogur','nata','miel','pan','pavo'])
 const MASA=new Set(['pasta','fideo','noqui','pizza','lasana','canelon','risotto','calzone','quesadilla','quiche']);
 const ESPECIAL=/frit|empanad|rebozad|crujiente|rellen|albondig|\bpure\b|gratin|pastel|brocheta|curry|en salsa|a la crema|con nata|guis|estof|\bsopa|hamburg|carpaccio|tartar|\bpate\b|chips|escabech|vinagre/;
 const ingDe=t=>ING_DE.filter(x=>x[1].test(t)).map(x=>x[0]);
+/* Platos conocidos: se reconocen por su nombre, sin mirar los ingredientes. Gana el nombre más largo que encaje.
+   PLATOS: [cómo se llama, qué no puede decir el título, autor, página de la foto, licencia]. Lista en docs/fotos.md */
+const PLATOS=/*PLATOS*/{
+ "roscon-reyes":["rosc[oó]n(es)?|rosca de reyes", "salad|pollo|carne", "Александр Батраков", "https://commons.wikimedia.org/wiki/File:Roscon_de_Reyes.jpg", "CC0"],
+ "turron":["turron", "blando|jijona|chocolate|yema|coco|helado|mousse|tarta|flan", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Turr%C3%B3n_de_Alicante_(Casa_Mira).jpg", "CC BY 3.0"],
+ "polvorones":["polvoron(es)?|mantecados?\\b", "helado|chocolate", "Marianne Perdomo", "https://commons.wikimedia.org/wiki/File:Polvor%C3%B3n_de_Estepa.jpg", "CC BY-SA 4.0"],
+ "bunuelos":["bunuelos? (de (viento|crema|nata|calabaza|cuaresma))( rellenos.*)?|bunuelos?$", "bacalao", "MiguelAlanCS", "https://commons.wikimedia.org/wiki/File:2021_Bu%C3%B1uelos_de_viento.jpg", "CC BY-SA 4.0"],
+ "huesos-santo":["huesos de santo", "", "Francesc Fort", "https://commons.wikimedia.org/wiki/File:Ossos_de_sant.jpg", "CC BY-SA 4.0"],
+ "panellets":["panellets?", "", "Mutari 15:57, 30 October 2007 (UTC)", "https://commons.wikimedia.org/wiki/File:Panellets_(surtido).jpg", "Public domain"],
+ "pestinos":["pestinos?", "", "Ismael Olea", "https://commons.wikimedia.org/wiki/File:Pesti%C3%B1o.jpg", "Public domain"],
+ "churros":["churros?", "salad|relleno|pescado|patata|queso", "LWY from Pasadena, USA", "https://commons.wikimedia.org/wiki/File:Chocolate_con_churros_de_lazo.jpg", "CC BY 2.0"],
+ "arroz-con-leche":["arroz con leche", "", "Eli123seo", "https://commons.wikimedia.org/wiki/File:Arroz_con_leche.png", "CC BY-SA 4.0"],
+ "natillas":["natillas", "chocolate", "Ixfd64", "https://commons.wikimedia.org/wiki/File:Bowl_of_natillas_at_Madrid.jpg", "CC BY-SA 3.0"],
+ "crema-catalana":["crema catalana", "", "Kritzolina", "https://commons.wikimedia.org/wiki/File:Food_in_Catalonia_06.jpg", "CC BY-SA 4.0"],
+ "leche-frita":["leche frita", "", "deramaenrama", "https://commons.wikimedia.org/wiki/File:Leche_frita.jpg", "CC BY 2.0"],
+ "flan-huevo":["flan( casero)?( de (huevo|vainilla|la abuela))?( casero)?$", "", "Amanda Coutinho", "https://commons.wikimedia.org/wiki/File:Cr%C3%A8me_caramel_2.jpg", "CC BY 2.0"],
+ "tarta-santiago":["tarta de santiago", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Tarta_de_Santiago-2009.jpg", "CC BY 3.0"],
+ "tarta-queso":["(tarta de queso|cheesecake)", "fresa|frambuesa|arandano|chocolate|pistacho|sin horno|fria|salad", "tiegeltuf", "https://commons.wikimedia.org/wiki/File:01_Die_Mutter_aller_Kuchen_K%C3%A4sekuchen.jpg", "CC BY-SA 2.0"],
+ "tarta-manzana2":["tarta (\\w+ )?de manzana", "", "Manuel FLURY", "https://commons.wikimedia.org/wiki/File:Tarte_aux_pommes.jpg", "CC BY 2.5"],
+ "tiramisu":["tiramisu", "fresa|limon|pistacho", "procristination", "https://commons.wikimedia.org/wiki/File:Home-made_tiramisu,_november_2008.jpg", "CC BY 2.0"],
+ "brownie2":["brownies?", "blanco|blondie|calabacin|judia|remolacha", "Whitney", "https://commons.wikimedia.org/wiki/File:Brownie_with_crumbs_on_plate.jpg", "CC BY 2.0"],
+ "mousse-chocolate":["mousse de chocolate", "blanco", "Lu from Seattle, USA", "https://commons.wikimedia.org/wiki/File:Chocolate_coffee_mousse.jpg", "CC BY 2.0"],
+ "sobao":["sobaos?\\b", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Sobaos-Pasteleria-2009.jpg", "CC BY 3.0"],
+ "quesada":["quesada", "", "Valdavia", "https://commons.wikimedia.org/wiki/File:Reinosa_009_Quesadas.jpg", "CC BY-SA 3.0"],
+ "filloas":["filloas?", "sangre|salad", "juantiagues", "https://commons.wikimedia.org/wiki/File:Filloa_con_mermelada_de_frambuesa.jpg", "CC BY-SA 2.0"],
+ "coca-san-juan":["coca de (san|sant) (juan|joan)", "", "User:Espencat", "https://commons.wikimedia.org/wiki/File:Coca_de_sant_joan.jpg", "Public domain"],
+ "panettone":["panet?tone", "chocolate", "N i c o l a from Fiumicino (Rome), Italy", "https://commons.wikimedia.org/wiki/File:NicolEttone_2013_-_IMG_0440_(11278804803).jpg", "CC BY 2.0"],
+ "macedonia":["macedonia", "verdura", "dnm", "https://commons.wikimedia.org/wiki/File:Fruktsallad_(Fruit_salad).jpg", "CC BY-SA 3.0"],
+ "membrillo":["((carne|dulce) de )?membrillo", "queso", "Asturnut at English Wikipedia )", "https://commons.wikimedia.org/wiki/File:Dulce_de_membrillo.jpg", "CC BY-SA 3.0"],
+ "compota":["compota", "pera|fresa|ciruela|calabaza", "David Benbennick", "https://commons.wikimedia.org/wiki/File:Applesauce.jpg", "CC BY-SA 3.0"],
+ "cuajada":["cuajada", "", "Juan Mejuto", "https://commons.wikimedia.org/wiki/File:Cuajada_cropped_-_juantigues.jpg", "CC BY-SA 2.0"],
+ "goxua":["goxua", "", "Boca Dorada", "https://commons.wikimedia.org/wiki/File:Goxua.jpg", "CC BY-SA 2.0"],
+ "milhojas":["milhojas( de (merengue|crema|nata))?$", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Milhojas_-_2009.jpg", "CC BY 3.0"],
+ "bizcocho-limon":["bizcocho (\\w+ )?de (limon|yogur|naranja)( casero)?|bizcocho casero|bizcocho$", "chocolate", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Bizcocho-San_Isidro_(Madrid).JPG", "CC BY 3.0"],
+ "tarta-zanahoria":["(tarta|bizcocho|pastel) de zanahorias?|carrot cake", "salad", "Muago", "https://commons.wikimedia.org/wiki/File:Torta_de_zanahoria.jpg", "CC0"],
+ "tarta-limon":["tarta de limon$", "", "jules", "https://commons.wikimedia.org/wiki/File:Lemon_curd_tart_with_crumbs,_2008.jpg", "CC BY 2.0"],
+ "coulant":["coulant|volcan de chocolate", "", "FotoosVanRobin from Netherlands", "https://commons.wikimedia.org/wiki/File:Chocolate_Fondant.jpg", "CC BY-SA 2.0"],
+ "profiteroles":["profiterol(es)?", "chocolate", "seekaltroutes (Flickr)", "https://commons.wikimedia.org/wiki/File:Profiterole.jpg", "CC BY-SA 2.0"],
+ "helado":["helado( de (chocolate|vainilla))?$", "", "Lotus Head from Johannesburg, Gauteng, South Africa", "https://commons.wikimedia.org/wiki/File:Ice_Cream_dessert_02.jpg", "CC BY-SA 3.0"],
+ "galletas-mantequilla":["galletas de mantequilla|shortbread", "chocolate", "User:Dave souza", "https://commons.wikimedia.org/wiki/File:Shortbread_fingers.jpg", "CC BY-SA 2.5"],
+ "galletas-avena":["galletas de avena", "", "Joe Foodie", "https://commons.wikimedia.org/wiki/File:High_Fiber_Oatmeal_Raisin_Chocolate_Chip_Cookies_detail.jpg", "CC BY 2.0"],
+ "galletas-jengibre":["galletas de (jengibre|navidad)", "", "Gaetan Lee", "https://commons.wikimedia.org/wiki/File:Gingerbread_men.jpg", "CC BY 2.0"],
+ "migas":["migas", "bacalao|dulce|chocolate", "Nanow jesús madrid 21:40, 6 May 2007 (UTC)", "https://commons.wikimedia.org/wiki/File:Migas.PNG", "CC BY-SA 3.0"],
+ "tortilla-francesa":["tortilla francesa$", "", "Paul Goyette", "https://commons.wikimedia.org/wiki/File:Omelette_with_butter_and_tomatoes.jpg", "CC BY-SA 2.0"],
+ "gazpacho2":["gazpacho", "sandia|melon|fresa|cereza|remolacha|manchego|verde|aguacate|pepino|mango", "Bocadorada", "https://commons.wikimedia.org/wiki/File:Gazpacho_Cazuela_Barro.jpg", "CC BY-SA 2.0"],
+ "salmorejo2":["salmorejo", "remolacha|conejo|aguacate|cereza", "Javier Lastras from España/Spain", "https://commons.wikimedia.org/wiki/File:Salmorejo_cordobes.jpg", "CC BY 2.0"],
+ "ajoblanco":["ajo ?blanco", "", "Popo le Chien", "https://commons.wikimedia.org/wiki/File:Ajo_blanco.jpg", "CC0"],
+ "sopa-ajo":["sopas? (de ajo|castellana)", "", "Joy", "https://commons.wikimedia.org/wiki/File:Sopa_de_Ajo_2.jpg", "CC BY 2.0"],
+ "sopa-cebolla2":["sopa de cebolla", "", "Rainer Z ...", "https://commons.wikimedia.org/wiki/File:Zwiebelsuppe-RZ.jpg", "CC BY-SA 3.0"],
+ "sopa-tomate2":["(sopa|crema) de tomate", "", "sopa-tomate"],
+ "caldo-gallego":["caldo gallego|pote gallego", "", "Juan", "https://commons.wikimedia.org/wiki/File:Caldo_galego,_Galiza.jpg", "CC BY-SA 2.0"],
+ "vichyssoise":["vichyssoise|crema (fria )?de puerros?$", "calabacin", "BocaDorada", "https://commons.wikimedia.org/wiki/File:Vichyssoise.jpg", "CC BY-SA 2.0"],
+ "cocido-madrileno":["cocido (madrileno|completo)|cocido$", "", "Tnarik", "https://commons.wikimedia.org/wiki/File:CocidoMadrile%C3%B1o.jpg", "CC BY-SA 2.0"],
+ "fabada2":["fabada|fabes con (chorizo|compango)", "vegan|veget|verdura", "Juan J. Martínez from Valencia, España", "https://commons.wikimedia.org/wiki/File:Fabada_en_cazuela_de_barro.jpg", "CC BY-SA 2.0"],
+ "potaje-vigilia":["potaje (de )?(vigilia|garbanzos|cuaresma|garbanzos (con|y) espinacas)", "", "Toniher", "https://commons.wikimedia.org/wiki/File:Potaje_de_vigilia.jpg", "CC BY-SA 4.0"],
+ "marmitako":["marmitako|patatas con (bonito|atun)", "salmon", "Núria Pueyo", "https://commons.wikimedia.org/wiki/File:Marmitako.JPG", "CC BY-SA 2.5"],
+ "verdinas":["(fabes|verdinas|alubias|judias blancas) con almejas", "", "jlastras", "https://commons.wikimedia.org/wiki/File:Fabes_con_almejas_-_Jlastras.jpg", "CC BY 2.0"],
+ "garbanzos-callos":["garbanzos con callos|callos con garbanzos", "", "El Pantera", "https://commons.wikimedia.org/wiki/File:Callos-DSC01614.JPG", "CC BY-SA 3.0"],
+ "callos":["callos", "garbanzo|merluza|bacalao|seta", "Javier Lastras from España/Spain", "https://commons.wikimedia.org/wiki/File:Callos_cociendose.jpg", "CC BY 2.0"],
+ "olla-podrida":["olla podrida|alubias (rojas|de tolosa|negras|pintas)|(judias|alubias) (pintas|rojas)|frijoles", "arroz|ensalada", "Santaorosia Photographic Colectivity from norte del sur euro", "https://commons.wikimedia.org/wiki/File:Olla_podrida_Covarrubias_-_Santaorosia_Photographic_Colectivity.jpg", "CC BY 2.0"],
+ "paella-valenciana":["paella( valenciana| de pollo| de carne| de pollo y conejo)?$", "", "Jan Harenburg", "https://commons.wikimedia.org/wiki/File:01_Paella_Valenciana_original.jpg", "CC BY-SA 4.0"],
+ "arroz-negro2":["arroz negro", "", "arroz-negro"],
+ "arroz-horno":["arroz al horno", "pollo|pescado|verdura|marisco", "19Tarrestnom65", "https://commons.wikimedia.org/wiki/File:Arroz_al_horno.JPG", "CC BY-SA 4.0"],
+ "arroz-cubana":["arroz a la cubana", "", "Jacob Sunol", "https://commons.wikimedia.org/wiki/File:Arroz_a_la_cubana.jpg", "CC BY 2.0"],
+ "arroz-banda":["arroz a banda", "", "Javier Lastras", "https://commons.wikimedia.org/wiki/File:Arroz_a_banda.jpg", "CC BY 2.0"],
+ "arroz-caldoso":["arroz caldoso( con| de)?( bogavante| marisco| gambas)?$|arroz meloso (con|de) (marisco|bogavante)", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Arroz_con_Bogavante_(Caldoso).JPG", "CC BY 3.0"],
+ "arroz-bogavante":["arroz con bogavante", "", "Amasuela - Luis Lafuente Agudín", "https://commons.wikimedia.org/wiki/File:Arroz_con_bogavante_en_paellera.jpg", "CC BY-SA 4.0"],
+ "arroz-tres-delicias":["(arroz )?tres delicias|arroz frito (chino|con huevo)", "", "TOMWY fiywooer", "https://commons.wikimedia.org/wiki/File:TW_%E5%8F%B0%E7%81%A3_Taiwan_%E4%B8%AD%E6%AD%A3%E5%8D%80_Zhongzheng_District_%E9%BC%8E%E6%B3%B0%E8%B1%90_Din_Tai_Fung_restaurant_dinner_August_2019_IX2_12.jpg", "CC BY-SA 4.0"],
+ "fideua":["fideua", "negra|verdura|pollo|carne|setas", "Jorge Díaz from Madrid, Spain", "https://commons.wikimedia.org/wiki/File:Fideua_-_xurde.jpg", "CC BY-SA 2.0"],
+ "macarrones-queso":["macarrones (\\w+ )?(con queso|gratinados con queso|gratinados$)|mac and cheese", "chorizo|tomate|carne|atun|bacon|bolonesa", "hildgrim", "https://commons.wikimedia.org/wiki/File:Macaroni_and_cheese_(1).jpg", "CC BY-SA 2.0"],
+ "lasana-carne":["lasana( de carne| bolonesa| a la bolonesa| de ternera| casera| de carne picada)?$", "", "Jon Sullivan", "https://commons.wikimedia.org/wiki/File:Lasagna_food.jpg", "Public domain"],
+ "carbonara2":["(espaguetis?|pasta|macarrones|tallarines)( a la)? carbonara", "", "Ed Hawco", "https://commons.wikimedia.org/wiki/File:Classic-spaghetti-carbonara.jpg", "CC BY-SA 4.0"],
+ "bolonesa2":["(espaguetis?|pasta|tallarines)( a la| con)?( salsa)? bolonesa", "lenteja|soja|vegan|veget", "Ivan Vighetto", "https://commons.wikimedia.org/wiki/File:Tagliatelle_al_rag%C3%B9_(image_modified).jpg", "CC BY-SA 3.0"],
+ "salsa-pesto":["^(salsa )?pesto( genoves| de albahaca)?$", "", "Ɱ", "https://commons.wikimedia.org/wiki/File:BasilPesto.JPG", "CC BY-SA 3.0"],
+ "croquetas2":["croquetas?", "espinaca|vegan|brocoli|dulce|remolacha|calabac", "Jonathan Pincas from Leon, Spain", "https://commons.wikimedia.org/wiki/File:Croquetas_Caseras_(7068664101).jpg", "CC BY 2.0"],
+ "empanadillas2":["empanadillas?", "dulce|crema|manzana|chocolate", "Fernand0", "https://commons.wikimedia.org/wiki/File:Empanadillas.jpg", "CC BY-SA 2.0"],
+ "empanada-gallega":["empanada( gallega| de (atun|carne|bonito|bacalao|pollo|zamburinas|lomo))( con \\w+)?|empanada$", "argentin", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Empanadas_gallegas-diversia.jpg", "CC BY 3.0"],
+ "ensaladilla":["ensaladilla", "", "Pannet", "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82_%D0%9E%D0%BB%D0%B8%D0%B2%D1%8C%D0%B5_03.jpg", "CC BY-SA 4.0"],
+ "patatas-bravas":["(patatas )?bravas", "", "Krista", "https://commons.wikimedia.org/wiki/File:Patatas_bravas_madrid.jpg", "CC BY 2.0"],
+ "patatas-alioli":["(patatas|papas) (con |al )?al+ioli", "", "Joanbanjo", "https://commons.wikimedia.org/wiki/File:Cre%C3%AFlles_amb_allioli_a_un_bar_del_carrer_Andr%C3%A9s_Lambert,_X%C3%A0bia.jpg", "CC BY-SA 4.0"],
+ "papas-mojo":["papas arrugadas|(patatas|papas) con mojo", "", "Fer..", "https://commons.wikimedia.org/wiki/File:Papasarrugadas.jpg", "CC BY 2.0"],
+ "patatas-riojana":["patatas (a la riojana|(guisadas )?con chorizo)", "", "Lorena Suárez", "https://commons.wikimedia.org/wiki/File:Patatas_a_la_riojana.jpg", "CC BY-SA 2.0"],
+ "patatas-importancia":["patatas a la importancia", "", "Valdavia", "https://commons.wikimedia.org/wiki/File:CocinaPalentina-Patatas_a_la_importancia_001.JPG", "CC BY-SA 3.0"],
+ "patatas-panadera":["patatas (a lo pobre|panaderas?)", "", "Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Frying_potatoes.jpg", "CC BY-SA 2.5"],
+ "patatas-fritas2":["patatas fritas( caseras)?$", "", "Sq2id", "https://commons.wikimedia.org/wiki/File:941f50-splendid-table-french-fries.jpg", "CC BY-SA 4.0"],
+ "patatas-rellenas":["(patatas?|papas?) rellenas? (de|con) carne", "asad|horno", "Håkan Svensson (Xauxa).", "https://commons.wikimedia.org/wiki/File:Peru_PapasRellenas2.jpg", "CC BY-SA 3.0"],
+ "patata-asada":["(patatas?|papas?) (asadas? )?(rellenas? )?(de|con) (queso|mantequilla)", "", "Renee Comet (photographer)", "https://commons.wikimedia.org/wiki/File:BakedPotatoWithButter.jpg", "Public domain"],
+ "huevos-rotos":["huevos (rotos|estrellados)", "gula|gamba|chistorra|chorizo|bacalao|seta", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Detalle-Huevos_Rotos.JPG", "CC BY 3.0"],
+ "huevos-rellenos2":["huevos rellenos", "", "Marshall Astor from San Pedro, United States", "https://commons.wikimedia.org/wiki/File:Deviled_Eggs_-_3-23-08.jpg", "CC BY-SA 2.0"],
+ "revuelto-setas":["(revuelto|huevos revueltos).*(setas?|champinon(es)?|boletus|hongos)", "gamba|jamon|esparrago", "Boca Dorada", "https://commons.wikimedia.org/wiki/File:Revuelto_de_perretxikos.jpg", "CC BY-SA 2.0"],
+ "pisto2":["pisto( manchego)?( con huevos?)?( fritos?)?$", "", "Boca Dorada", "https://commons.wikimedia.org/wiki/File:Pisto.jpg", "CC BY-SA 2.0"],
+ "escalivada":["escalivada", "", "Javier Lastras", "https://commons.wikimedia.org/wiki/File:Escalivada_al_restaurant_Dolceta_2_(Barcelona).jpg", "CC BY 2.0"],
+ "menestra":["menestra", "", "Jrfdiaz", "https://commons.wikimedia.org/wiki/File:Menestra_ascension.jpg", "CC BY-SA 4.0"],
+ "habas-jamon":["hab(as|itas)( \\w+)? con jamon", "", "Jun", "https://commons.wikimedia.org/wiki/File:Broad_beans_and_ham_with_Malaga_wine,_Bar_Lo_Gueno,_Malaga.jpg", "CC BY-SA 2.0"],
+ "berenjenas-parmesana":["(berenjenas?.*parmesana|parmigiana)", "", "Schellenberg", "https://commons.wikimedia.org/wiki/File:Parmigiana_di_melanzane.jpg", "CC BY-SA 4.0"],
+ "pimientos-rellenos2":["pimientos( rojos| de colores)? rellenos (de|con) (carne|arroz)", "piquillo|vegan", "User:Zserghei", "https://commons.wikimedia.org/wiki/File:Farshirovannyi_peretz.jpg", "Public domain"],
+ "padron2":["pimientos de padron", "", "padron"],
+ "champis-ajillo":["(champinones|setas) al ajillo", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Champi%C3%B1ones_al_ajillo_(Madrid).jpg", "CC BY 3.0"],
+ "gambas-ajillo2":["(gambas|langostinos) al ajillo", "", "Javier Lastras from España/Spain", "https://commons.wikimedia.org/wiki/File:Gambas_al_ajillo.jpg", "CC BY 2.0"],
+ "gambas-gabardina":["(gambas|langostinos) (en gabardina|rebozad[ao]s)", "", "uayebt", "https://commons.wikimedia.org/wiki/File:GambasGabardina.jpg", "CC BY 2.0"],
+ "pulpo-gallega":["pulpo (a la gallega|a feira|con patatas)|pulpo$", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Raci%C3%B3nPulpo.jpg", "CC BY-SA 3.0"],
+ "calamares-romana":["calamares (a la romana|fritos|rebozados|a la andaluza)", "", "jlastras", "https://commons.wikimedia.org/wiki/File:Calamares_Romana_0984.jpg", "CC BY 2.0"],
+ "calamares-tinta":["(calamares|chipirones|sepia) en su tinta", "", "Jorge Díaz from San Francisco, USA", "https://commons.wikimedia.org/wiki/File:Calamares_en_su_tinta.jpg", "CC BY-SA 2.0"],
+ "almejas-marinera":["almejas( a la marinera| en salsa)?$|almejas a la marinera", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Almejas_a_la_marinera-2009.jpg", "CC BY 3.0"],
+ "boquerones-vinagre":["boquerones en vinagre", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Boquerones_en_vinagre-Madrid.jpg", "CC BY 3.0"],
+ "boquerones-fritos":["boquerones (fritos|rebozados|en adobo)|pescaito frito", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Frito_gaditano-_2009.jpg", "CC BY 3.0"],
+ "sardinas-asadas":["espetos?( de sardinas)?|sardinas (asadas|a la brasa|a la parrilla)", "", "gildemax", "https://commons.wikimedia.org/wiki/File:Sardines_03_beach_Torre_del_Mar.JPG", "CC BY-SA 2.5"],
+ "bacalao-pilpil":["(bacalao )?al pil ?-?pil", "gamba|seta", "jlastras", "https://commons.wikimedia.org/wiki/File:Bacalao_al_Pil_Pil_(Vizcaya).jpg", "CC BY 2.0"],
+ "bacalao-vizcaina":["bacalao a la vizcaina", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Bacalao_Vizcaina_(Marug%C3%A1n).jpg", "CC BY-SA 3.0"],
+ "bacalao-tomate":["bacalao (con|en salsa de|en) tomate", "", "Jorge Díaz from Madrid, Spain", "https://commons.wikimedia.org/wiki/File:Bacalao_a_la_riojana.jpg", "CC BY-SA 2.0"],
+ "bunuelos-bacalao":["(bunuelos|tortitas|croquetas) de bacalao", "", "Alanaleticia", "https://commons.wikimedia.org/wiki/File:Bolinho_de_Bacalhau.jpg", "CC BY-SA 4.0"],
+ "atun-encebollado":["(atun|bonito) encebollado", "", "Soledadsanjose", "https://commons.wikimedia.org/wiki/File:12-atun-encebollado1.jpg", "CC BY-SA 3.0"],
+ "trucha-navarra":["truchas? (a la navarra|con jamon)", "", "El Mono Español", "https://commons.wikimedia.org/wiki/File:Trucha_con_jam%C3%B3n_de_mi_abuela,_al_horno_y_con_verduras.jpg", "CC BY-SA 4.0"],
+ "zarzuela":["zarzuela", "", "TeRe. B", "https://commons.wikimedia.org/wiki/File:Sarsuela.jpg", "CC BY-SA 2.0"],
+ "ajoarriero":["(bacalao )?(al )?ajoarriero", "", "BocaDorada", "https://commons.wikimedia.org/wiki/File:Ajoarriero.jpg", "CC BY-SA 2.0"],
+ "pollo-asado":["pollo (asado|al horno)( entero)?( con limon| al limon)?$", "", "Evan Swigart from Chicago, USA", "https://commons.wikimedia.org/wiki/File:Max%27s_Roasted_Chicken_-_Evan_Swigart.jpg", "CC BY 2.0"],
+ "pollo-ajillo":["pollo al ajillo", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Pollo_al_ajillo_(Panaderas).jpg", "CC BY-SA 3.0"],
+ "pollo-chilindron":["pollo al chilindron", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Chilindr%C3%B3n_-_Pollo.jpg", "CC BY-SA 3.0"],
+ "pollo-pepitoria":["(pollo|gallina) en pepitoria", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Pollo_en_pepitoria-2010.JPG", "CC BY-SA 3.0"],
+ "pollo-curry2":["pollo al curry|pollo con( salsa de)? curry|curry de pollo", "verdura|brocoli|garbanzo|espinaca|patata", "Quadell", "https://commons.wikimedia.org/wiki/File:Chicken_curry.jpg", "CC BY-SA 3.0"],
+ "alitas2":["alitas( de pollo)?", "frit|rebozad|sopa", "stef yau", "https://commons.wikimedia.org/wiki/File:Homemade_buffalo_wings.jpg", "CC BY 2.0"],
+ "nuggets":["nuggets( caseros)?( de pollo)?( caseros)?", "vegan|brocoli|pescado|garbanzo|coliflor", "Famartin", "https://commons.wikimedia.org/wiki/File:2019-05-21_13_05_14_Six_Chicken_McNuggets_covered_in_honey_at_the_McDonald%27s_at_Maryland_State_Route_24_and_U.S._Route_1_Business_in_Bel_Air,_Harford_County,_Maryland.jpg", "CC BY-SA 4.0"],
+ "fajitas-pollo":["fajitas de (pollo|ternera)", "", "Elisa Arteaga from Caracas, Venezuela", "https://commons.wikimedia.org/wiki/File:Flickr_elisart_324248450--Beef_and_chicken_fajitas.jpg", "CC BY-SA 2.0"],
+ "cachopo":["cachopo", "", "César", "https://commons.wikimedia.org/wiki/File:Dedicado_a_los_amantes_del_cachopo.jpg", "CC BY-SA 2.0"],
+ "escalope":["escalopes?|filetes? (de (ternera|cerdo|pollo) )?(empanados?|rebozados?)|milanesas?( de (ternera|pollo|cerdo))?", "berenjena|vegan|soja|salsa", "Federico L.", "https://commons.wikimedia.org/wiki/File:Chicken_milanesa_of_Argentina.jpg", "CC BY-SA 3.0"],
+ "flamenquin":["flamenquin(es)?", "", "Juan Fernández (juanjaen)", "https://commons.wikimedia.org/wiki/File:Flamenquines.jpg", "CC BY-SA 2.0"],
+ "rabo-toro":["rabo de (toro|ternera|vaca|buey)", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Rabo_de_toro-Estofado_(01).JPG", "CC BY-SA 3.0"],
+ "ternera-guisada":["(estofado|guiso) de (ternera|carne)|(ternera|carne) (guisada|estofada)", "seta|champinon|guisante|vegan", "vauvau", "https://commons.wikimedia.org/wiki/File:Rago%C3%BBt_de_b%C5%93uf_pommes_de_terre_carottes.jpg", "CC BY 2.0"],
+ "costillas-barbacoa":["costillas( de cerdo)?( a la| con salsa| en salsa)? barbacoa", "", "WorldwrestlingfederationVKM", "https://commons.wikimedia.org/wiki/File:BBQ_RIBS_pork_side_ribs.jpg", "CC BY-SA 3.0"],
+ "cochinillo":["cochinillo", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Cochinillo_asado-Madrid.jpg", "CC BY 3.0"],
+ "cordero-asado":["(cordero|lechazo|ternasco|paletillas?( de cordero)?|pierna de cordero)( lechal)? (asad[ao]s?|al horno)", "", "Gondalf", "https://commons.wikimedia.org/wiki/File:Cordero_asado.JPG", "Public domain"],
+ "codornices":["codorni(z|ces) (en escabeche|escabechadas?|estofadas|guisadas|en salsa)", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Codornices_en_Escabeche-2009.jpg", "CC BY 3.0"],
+ "morcilla":["morcilla( de burgos| de arroz| frita)*$", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Morcilla_de_Burgos_-_2009.jpg", "CC BY 3.0"],
+ "chistorra":["chistorra", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Tapa_(Chistorra)_-_5609.jpg", "CC BY 3.0"],
+ "chorizo-sidra":["chori(zo|zos|citos) (a la sidra|al vino|al infierno)", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Tapas_de_chorizo-2009.jpg", "CC BY 3.0"],
+ "torreznos":["torreznos?", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Torreznos_(Apilamiento).jpg", "CC BY-SA 3.0"],
+ "hamburguesa2":["hamburguesa( casera| de ternera| de carne| clasica| completa)*$", "", "Len Rizzi (photographer)", "https://commons.wikimedia.org/wiki/File:NCI_Visuals_Food_Hamburger.jpg", "Public domain"],
+ "perrito":["perritos? calientes?|hot ?dog", "", "Lim Tsze Kin 207073", "https://commons.wikimedia.org/wiki/File:HK_SW_Wing_Lok_Street_FWD_Financial_Centre_shop_Maxim%27s_MX_Restaurant_afternoon_meal_food_July_2020_SS2_05.jpg", "CC BY-SA 4.0"],
+ "bocadillo-calamares":["bocadillo de calamares", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Ca%C3%B1a_y_Bocadillo_0628.jpg", "CC BY 3.0"],
+ "pan-tomate":["pan (con tomate|tumaca)|pa amb tomaquet|tostadas? (con|de) tomate( y aceite)?$", "", "Javier Lastras from España/Spain", "https://commons.wikimedia.org/wiki/File:Pan_con_Tumaca.jpg", "CC BY 2.0"],
+ "sandwich-mixto2":["sandwich mixto|mixto$|bikini", "vegan", "Tamorlan", "https://commons.wikimedia.org/wiki/File:File-Sand._Mixto_-_Extra_queso_(detalle).jpg", "CC BY-SA 3.0"],
+ "coca-verduras":["coca de (verduras|trampo|trempo)", "", "Slastic", "https://commons.wikimedia.org/wiki/File:Coca_de_tremp%C3%B3.jpg", "Public domain"],
+ "pizza-margarita2":["pizza (margarita|margherita)", "", "Mario56", "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG", "CC BY-SA 3.0"],
+ "pizza-cuatro-quesos":["pizza( de)? (cuatro|4) quesos", "", "Ewan Munro from London, UK", "https://commons.wikimedia.org/wiki/File:Pizza_quattro_formaggi_at_restaurant,_Chalk_Farm_Road,_London.jpg", "CC BY-SA 2.0"],
+ "ensalada-cesar":["ensalada cesar", "vegan", "Geoff Peters from Vancouver, BC, Canada", "https://commons.wikimedia.org/wiki/File:Caesar_salad_(2).jpg", "CC BY 2.0"],
+ "ensalada-alubias":["empedrat|ensalada de (alubias|judias blancas)", "atun|bacalao", "Paul Goyette", "https://commons.wikimedia.org/wiki/File:Colourful_bean_salad.jpg", "CC BY-SA 2.0"],
+ "ensalada-pasta":["ensalada de (pasta|macarrones)$", "", "TreblRebl (", "https://commons.wikimedia.org/wiki/File:Pasta_salad.jpg", "CC BY-SA 3.0"],
+ "hummus2":["hummus( casero| de garbanzos| clasico| tradicional)*$", "", "Popo le Chien", "https://commons.wikimedia.org/wiki/File:Houmous.jpg", "CC0"],
+ "guacamole":["guacamole", "", "Missvain", "https://commons.wikimedia.org/wiki/File:Lindo_Mexico_II_-_November_3_2023_-_Sarah_Stierch_02.jpg", "CC BY 4.0"],
+ "cuscus-verduras":["cus ?cus (con|de) verduras( y garbanzos)?|cus ?cus marroqui", "", "Lmmima", "https://commons.wikimedia.org/wiki/File:Moroccan_cuscus,_from_Casablanca,_September_2018.jpg", "CC BY-SA 4.0"],
+ "kebab":["kebab", "brocheta|pincho", "AleGranholm", "https://commons.wikimedia.org/wiki/File:D%C3%B6ner_Kebab,_Berlin,_2010_(01).jpg", "CC BY 2.0"],
+ "tacos-carne":["tacos de (carne( asada| picada)?|ternera|cerdo)", "", "Larry Miller", "https://commons.wikimedia.org/wiki/File:001_Tacos_de_carnitas,_carne_asada_y_al_pastor.jpg", "CC BY-SA 2.0"],
+ "fideos-salteados":["(fideos|tallarines|noodles)( chinos| orientales| japoneses)? (salteados|con verduras|fritos)( con verduras)?$|yakisoba|chow mein", "", "毒島みるく", "https://commons.wikimedia.org/wiki/File:Sauce_fried_noodles_of_Gyoza-no-Manshu.jpg", "CC0"],
+ "gyozas":["gyozas?", "", "Wikimedia Commons", "https://commons.wikimedia.org/wiki/File:Jiaozi.jpg", "CC BY-SA 3.0"],
+ "quiche2":["quiche (de )?(verduras|tomate|vegetal)|quiche$", "", "Ghouston", "https://commons.wikimedia.org/wiki/File:Quiche.jpg", "CC0"],
+ "pastel-cabracho":["pastel de (cabracho|pescado|merluza)", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Pastel_cabracho-_2009.jpg", "CC BY 3.0"],
+ "pastel-carne":["pastel de carne|pastel de pastor", "", "User:Themightyquill", "https://commons.wikimedia.org/wiki/File:ShepherdsPie-closeup.jpg", "CC BY-SA 2.5"],
+ "piperade":["piper+ada|piperade", "", "FotoosVanRobin", "https://commons.wikimedia.org/wiki/File:Pip%C3%A9rade.jpg", "CC BY-SA 2.0"],
+ "gachas-avena":["(gachas|porridge)( de)? avena$", "", "VirtualSteve", "https://commons.wikimedia.org/wiki/File:Porridge.jpg", "CC BY-SA 2.5"],
+ "tortitas2":["tortitas( americanas| con arandanos| caseras| esponjosas)*$|pancakes", "", "Janine from Mililani, Hawaii, United States", "https://commons.wikimedia.org/wiki/File:Blueberry_pancakes_(3).jpg", "CC BY 2.0"],
+ "chocolate-taza":["chocolate (a la taza|caliente)", "", "Kritzolina", "https://commons.wikimedia.org/wiki/File:Hot_chocolate,_Hammamet,_Tunesien_Januar_2015_390.JPG", "CC BY-SA 4.0"],
+ "guisantes-jamon2":["guisantes (salteados )?con jamon", "", "guisantes-jamon"],
+ "espinacas-garbanzos":["(espinacas con garbanzos|garbanzos con espinacas)", "", "garbanzos-espinacas"],
+ "calamares-plancha2":["(calamar(es)?|chipirones|sepia) a la plancha", "", "calamares-plancha"],
+ "sandwich-vegetal2":["sandwich vegetal", "", "sandwich-vegetal"],
+ "canelones2":["canelones( de carne| caseros| rossini| gratinados)*$", "", "canelones"],
+ "torrijas2":["torrijas?", "salad", "Javier Lastras from España/Spain", "https://commons.wikimedia.org/wiki/File:Torrija_con_az%C3%BAcar.jpg", "CC BY 2.0"],
+ "tarta-chocolate":["tarta de chocolate( casera)?( y nata| y trufa)?$|pastel de chocolate|bizcocho de chocolate", "blanco|galleta", "Karen", "https://www.flickr.com/photos/56832361@N00/145421619/", "CC BY 2.0"],
+ "canutillos":["canutillos?", "salad|atun|queso|jamon", "Joselu Blanco", "https://www.flickr.com/photos/silverman68/4532358220", "CC BY 2.0"],
+ "manzanas-asadas2":["manzanas? asadas?", "", "manzana-asada"],
+ "sopa-marisco":["sopa de (marisco|pescado)( y marisco| y pescado)?", "", "Pablo Fernández Burgueño", "https://www.flickr.com/photos/pablofb/6973714810", "CC BY 2.0"],
+ "alubias-chorizo":["(alubias|judias|judiones|pochas)( blancas)?( guisadas| estofadas)? (con|y) chorizo|pochas( a la navarra| guisadas| estofadas)?$", "", "Lablascovegmenu", "https://www.flickr.com/photos/lablasco/5223931299", "CC BY 2.0"],
+ "arroz-blanco":["arroz (blanco|cocido|hervido|basmati|jazmin)( \\w+)?$", "", "Steven Depolo", "https://www.flickr.com/photos/stevendepolo/5019483962", "CC BY 2.0"],
+ "lasana-verduras":["lasana (de|con) (verduras?|vegetales)|lasana vegetal|lasana vegetariana", "", "Lablascovegmenu", "https://www.flickr.com/photos/lablasco/6923514203", "CC BY 2.0"],
+ "revuelto-gambas":["(revuelto|huevos revueltos) (de|con) (gambas|langostinos|ajetes y gambas)|revuelto de gambas", "esparrago|seta|espinaca", "Calgary Reviews", "https://www.flickr.com/photos/calgaryreviews/6774825224/", "CC BY 2.0"],
+ "coliflor-gratinada":["coliflor (con (bechamel|queso)|gratinada|al horno con (bechamel|queso))", "brocoli|patata", "Javier Vidal", "https://www.flickr.com/photos/zanaguara/6933735970", "CC BY 2.0"],
+ "brocoli-queso":["brocoli (con|y) (salsa de )?queso|brocoli gratinado", "patata|pollo|coliflor", "Hungry Dudes", "https://www.flickr.com/photos/twohungrydudes/6792772647", "CC BY 2.0"],
+ "langostinos-cocidos":["(gambas|langostinos) (cocid|hervid|a la plancha)[ao]?s?", "", "Eugene Kim", "https://www.flickr.com/photos/eekim/4141680251", "CC BY 2.0"],
+ "coctel-gambas":["coctel de (gambas|langostinos|marisco)", "", "Tristan Kenney", "https://www.flickr.com/photos/tristankenney/4485419097", "CC BY 2.0"],
+ "mejillones-vapor":["mejillones( al vapor| al natural| a la marinera| en salsa| al vino blanco| a la cerveza| con limon)?$", "", "Missy Ward", "https://www.flickr.com/photos/missyward/13198241273", "CC BY 2.0"],
+ "merluza-guisantes":["merluza (en salsa verde|a la (gallega|vasca|koskera)|con guisantes)|merluza en salsa$", "", "Hotel Gastronomico Casa Rosalia", "https://www.flickr.com/photos/hotelcasarosalia/8210991728", "CC BY 2.0"],
+ "pollo-asado-patatas":["pollo( \\w+)? (al horno|asado) con (patatas|verduras)( y (verduras|patatas))?", "", "Steve Dunham", "https://www.flickr.com/photos/dunham/4122735078", "CC BY 2.0"],
+ "pollo-guisado":["pollo (guisado|estofado|en salsa( de tomate)?|cazadora|a la cazadora|a la jardinera|con tomate)$", "", "Gail Frederick", "https://www.flickr.com/photos/galfred/3183405400", "CC BY 2.0"],
+ "albondigas-salsa":["albondigas( caseras)?( de (ternera|carne|cerdo))?( en salsa| con salsa| guisadas| a la jardinera| con tomate| en salsa de tomate| de la abuela)*$", "", "Mover el Bigote", "https://www.flickr.com/photos/moverelbigote/7220002278", "CC BY 2.0"],
+ "albondigas-patatas":["albondigas( caseras)?( de (ternera|carne|cerdo))?( en salsa)? con patatas( fritas)?", "", "Javier Lastras", "https://www.flickr.com/photos/jlastras/4005438261", "CC BY 2.0"],
+ "carrilleras":["carrill(eras?|adas?)", "", "T.Tseng", "https://www.flickr.com/photos/68147320@N02/19714329431", "CC BY 2.0"],
+ "redondo-ternera":["(redondo|asado) de ternera|ternera asada|roast ?beef", "sandwich|bocad", "Alexander Baxevanis", "https://www.flickr.com/photos/futureshape/8308861740", "CC BY 2.0"],
+ "entrecot":["(entrecot|chuleton|bistec|filete)( de (ternera|vaca|buey|res))?( a la (plancha|parrilla|brasa))?$", "", "Naotake Murayama", "https://www.flickr.com/photos/naotakem/4633770973", "CC BY 2.0"],
+ "entrecot-patatas":["(entrecot|chuleton|bistec|filete)( de (ternera|vaca|buey|res))?( a la (plancha|parrilla|brasa))? con patatas", "pure", "UCFFool", "https://www.flickr.com/photos/ucffool/3832578544", "CC BY 2.0"],
+ "solomillo-salsa":["solomillo( de (cerdo|ternera|iberico))? (al (whisky|roquefort|cabrales|jerez|oporto)|a la pimienta|en salsa|con (setas|champinones|salsa)|a la mostaza)", "", "Javier Leiva", "https://www.flickr.com/photos/catorze/5565426182", "CC BY 2.0"],
+ "chuletas-cerdo":["chuletas?( de (cerdo|sajonia))?( a la (plancha|parrilla)| al horno)?$|chuletas? de cerdo", "pina|pimiento|manzana", "Jun Seita", "https://www.flickr.com/photos/jseita/14209347068", "CC BY 2.0"],
+ "conejo-ajillo":["conejo (al ajillo|guisado|asado|al horno|con ajos?|en salsa|estofado|al romero|frito)", "", "demi", "https://www.flickr.com/photos/vaionnoth/8684007350", "CC BY 2.0"],
+ "pavo-asado":["pavo (de navidad|asado|relleno|al horno)", "", "brownpau", "https://www.flickr.com/photos/brownpau/15274856363", "CC BY 2.0"],
+ "pinchos-morunos":["pinchos? morunos?|brochetas? de (cerdo|ternera|cordero)", "", "cookbookman17", "https://www.flickr.com/photos/cookbookman/5815378696", "CC BY 2.0"],
+ "ensalada-arroz":["ensalada de arroz", "pollo|atun|gamba|salmon", "Steven Depolo", "https://www.flickr.com/photos/stevendepolo/5397420724", "CC BY 2.0"],
+ "ensalada-lentejas":["ensalada (\\w+ )?de lentejas", "queso|atun|salmon|aguacate", "Kurman Communications, Inc.", "https://www.flickr.com/photos/kurmanphotos/11741016014", "CC BY 2.0"],
+ "ensalada-patata":["ensalada (campera|de patatas?|alemana)", "", "ens-patata"],
+ "wok-verduras":["wok de verduras|verduras (salteadas|al wok|a la plancha|asadas)|salteado de verduras|verduras al wok", "", "Vegan Feast Catering", "https://www.flickr.com/photos/veganfeast/4997457818", "CC BY 2.0"],
+ "sushi":["sushi|maki(s|zushi)?\\b|uramaki|nigiri", "bowl|burrito|ensalada", "Tony Alter", "https://www.flickr.com/photos/78428166@N00/16159871862", "CC BY 2.0"],
+ "yogur-fruta":["yogur (\\w+ )?con (frutas?|fresas?|granola|muesli)", "platano|kiwi|mango", "Roderick Eime", "https://www.flickr.com/photos/rodeime/15041951715", "CC BY 2.0"],
+ "huevos-patatas-fritas":["huevos fritos( con patatas)?( fritas)?$", "", "Jessica Spengler", "https://www.flickr.com/photos/wordridden/6370881743", "CC BY 2.0"],
+ "tarta-tres-chocolates":["(tarta de )?(tres|3) chocolates", "", "m01229", "https://www.flickr.com/photos/39908901@N06/12312770045", "CC BY 2.0"],
+ "tostada-aguacate-huevo":["tostadas? (de|con) (aguacate y huevo|huevo y aguacate|aguacate con huevo)|aguacate toast con huevo", "", "Stacy Spensley", "https://www.flickr.com/photos/notahipster/4532239153", "CC BY 2.0"],
+ "brazo-gitano":["brazo de gitano|brazo de (nata|fresas?|crema)", "salad|patata|chocolate|atun|trufa", "Michael Derr", "https://www.flickr.com/photos/ewige/4370980647", "CC BY 2.0"],
+ "galletas-chocolate":["(galletas|cookies)( con| de)?( chips| pepitas| trocitos)?( de)? chocolate", "avena|blanco|sin horno|naranja|coco", "Glen MacLarty", "https://www.flickr.com/photos/glenmaclarty/862728645", "CC BY 2.0"],
+ "gofres2":["gofres?|waffles?", "salad|chocolate|patata|queso", "Qfamily", "https://www.flickr.com/photos/dasqfamily/2255557633", "CC BY 2.0"],
+ "ramen":["ramen", "vegan|veget|verdura", "Michael Bentley", "https://www.flickr.com/photos/donhomer/16133528885", "CC BY 2.0"],
+ "pad-thai":["pad ?thai", "vegan|gamba|langostino", "Ted Murphy", "https://www.flickr.com/photos/tedmurphy/6132922970", "CC BY 2.0"],
+ "nachos":["nachos", "vegan", "Jaymis Loveday", "https://www.flickr.com/photos/jaymis/6839643291", "CC BY 2.0"],
+ "chuletillas-cordero":["chulet(ill)?as de cordero|cordero a la (plancha|parrilla|brasa)", "", "Naotake Murayama", "https://www.flickr.com/photos/naotakem/8475565780", "CC BY 2.0"],
+ "magret-pato":["magret|pechuga de pato|pato a la naranja", "", "Krista", "https://www.flickr.com/photos/scaredykat/6395532713", "CC BY 2.0"],
+ "judias-jamon":["judias verdes (salteadas |rehogadas )?con (jamon|bacon|panceta|tocino)$", "", "Kim Knoch", "https://www.flickr.com/photos/nourishingcook/8210350846", "CC BY 2.0"],
+ "judias-patatas":["judias verdes.*(patatas?.*jamon|jamon.*patatas?)", "huevo|tomate", "jeffreyw", "https://www.flickr.com/photos/jeffreyww/8245949286", "CC BY 2.0"],
+ "salmon-patatas":["salmon (al horno )?con patatas", "", "jules", "https://www.flickr.com/photos/stone-soup/17209001587", "CC BY 2.0"],
+ "salmon-esparragos":["salmon( \\w+| a la plancha| al horno)? con (esparragos|verduras)", "", "jules", "https://www.flickr.com/photos/stone-soup/15008361037", "CC BY 2.0"],
+ "paella-marisco2":["paella (de|con) (marisco|mariscos)|paella mixta|arroz con marisco", "", "paella-marisco"],
+ "crepes2":["crepes?", "salad|queso|jamon|espinaca|pollo|seta|chocolate|nutella|dulce de leche", "crepes"],
+ "calamares-plancha3":["chopitos a la plancha", "", "calamares-plancha"],
+ "rosquillas":["rosquillas?|roscos? (de (vino|anis|huevo|semana santa|naranja))|rosquitos?|roscos$", "", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Cesta_Rosquillas.JPG", "CC BY 3.0"],
+ "magdalenas":["magdalenas?", "chocolate|salad|arandano", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Madalenas_caseras-Madrid.jpg", "CC BY 3.0"],
+ "batido-fresa":["batido de fresas?( y platano| con leche)?$", "", "Cara Faus", "https://www.flickr.com/photos/39794839@N03/4761319340", "CC BY 2.0"],
+ "sopa-pollo-fideos":["sopa de (pollo con fideos|fideos con pollo)", "", "SandyJo Kelly.", "https://www.flickr.com/photos/ntxpeach68/6238895963", "CC BY 2.0"],
+ "bocadillo-jamon":["(bocadillo|bocata) de jamon", "", "sushi♥ina", "https://www.flickr.com/photos/30360780@N02/4555091061", "CC BY 2.0"],
+ "salpicon":["salpicon( de marisco| de mariscos| de gambas)?$", "", "Larry Hoffman", "https://www.flickr.com/photos/dinesarasota/4089859325", "CC BY 2.0"],
+ "san-jacobo":["san jacobos?|cordon bleu|libritos de lomo", "calabacin|berenjena", "Andrew Abogado", "https://www.flickr.com/photos/ajabogado/8050183542", "CC BY 2.0"],
+ "coliflor-frita":["coliflor( al horno| asada| frita| rebozada| al ajoarriero| especiada)$", "", "T.Tseng", "https://www.flickr.com/photos/68147320@N02/15929565535", "CC BY 2.0"],
+ "cordero-guisado":["(cordero (guisado|al chilindron|estofado|en salsa)|caldereta( de cordero)?|guiso de cordero|estofado de cordero)", "pescado|marisco|langosta", "Naotake Murayama", "https://www.flickr.com/photos/naotakem/9288022997", "CC BY 2.0"],
+ "lomo-pimientos":["(lomo|filetes de lomo|chuletas)( de cerdo)? con pimientos", "", "kae71463", "https://www.flickr.com/photos/75231152@N00/6190607882", "CC BY 2.0"],
+ "pollo-almendras":["pollo (con|y) (almendras|anacardos|cacahuetes)|pollo kung pao", "arroz", "snowpea&bokchoi", "https://www.flickr.com/photos/bokchoi-snowpea/4581525478", "CC BY 2.0"],
+ "merluza-rebozada":["(merluza|bacalao|pescado|rape) (a la romana|rebozad[ao]|frit[ao]|en adobo|empanad[ao])|(palitos|bocaditos|varitas) de (merluza|pescado)", "salsa|tomate", "Hotel Gastronomico Casa Rosalia", "https://www.flickr.com/photos/hotelcasarosalia/8209889161", "CC BY 2.0"],
+ "macarrones-chorizo":["macarrones (con|y) (tomate y )?chorizo( y tomate)?|macarrones con (salchichas?|carne)", "queso|bechamel", "stevekc", "https://www.flickr.com/photos/stevekc/8084879910", "CC BY 2.0"],
+ "ensalada-mixta":["ensalada (mixta|completa|ilustrada)", "", "ens-mixta"],
+ "pure-verduras":["(pure|crema) de verduras?( \\w+)?$", "", "crema-zanahoria"],
+ "judias-patatas2":["judias verdes( cocidas| rehogadas)?( con patatas?)?$", "", "judias-verdes"],
+ "pimientos-asados2":["(ensalada de )?pimientos( rojos)? asados", "relleno|atun", "pimientos-asados"],
+ "caprese":["ensalada (caprese|de tomate y mozzarella|de tomate con mozzarella)", "", "ens-caprese"],
+ "ensaimada":["ensaimadas?", "salad|sobrasada", "Lisa Stevens from Sutton Coldfield, UK", "https://commons.wikimedia.org/wiki/File:Ensaimada_DSCN0885.jpg", "CC BY-SA 2.0"],
+ "mazapan":["(figuritas de )?mazapan(es)?", "chocolate|tarta|pan de", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Mazap%C3%A1n-2009.jpg", "CC BY 3.0"],
+ "berenjenas-rellenas":["berenjenas? rellenas?", "atun|gamba|queso de cabra", "Maderibeyza", "https://commons.wikimedia.org/wiki/File:Karn%C4%B1yar%C4%B1k.JPG", "CC BY-SA 3.0"]
+}/*FIN*/;
+const LICENCIA=l=>{const m=/^CC (BY(?:-SA)?) (\d\.\d)/i.exec(l);return m?`https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/deed.es`:''};
+const URLF=u=>/^https/.test(u)?u:'https://www.flickr.com/photos/'+u;
+/* lo que no cambia el aspecto del plato y suele acompañar al nombre en los títulos de vídeos y webs */
+const ADORNO=/\b(caser[oa]s?|facil(es)?|rapid[oa]s?|tradicional(es)?|autentic[oa]s?|clasic[oa]s?|jugos[oa]s?|perfect[oa]s?|crujientes?|esponjos[oa]s?|cremos[oa]s?|delicios[oa]s?|ric[oa]s?|exquisit[oa]s?|irresistibles?|tiern[oa]s?|suaves?|express|de (la|mi) (abuela|madre)|de toda la vida|paso a paso|en (la )?(airfryer|thermomix|microondas|freidora( de aire| sin aceite)?|olla( \w+)?|cazuela|sarten|\d+ minutos)|(muy|super|bien)|[\d]+ ingredientes)\b/g;
+function platoDe(titulo){
+  if(/vegan|vegetarian|\bsin (carne|pescado|marisco|jamon|chorizo|horno)\b/.test(titulo))return null;
+  let mejor=null,largo=0;
+  for(let t of titulo.split(/[|•·–—()\[\]!¡¿?:;,.]| - /)){
+    t=t.replace(/^.*?\b(como (hacer|preparar)|recetas? (\w+ )?(de|del|para( hacer)?))\b /,'').replace(/\bsin [\wñ]+/g,' ').replace(ADORNO,' ').replace(/[^\wñ\s-]/g,' ').replace(/\s+/g,' ').replace(/( (con|de|en|y|para|solo))+ ?$/,'').trim();
+    if(!t)continue;
+    for(const k in PLATOS){
+      const [si,no,...f]=PLATOS[k],m=new RegExp('\\b(?:'+si+')').exec(t);
+      if(!m||m[0].length<=largo||(no&&new RegExp(no).test(titulo)))continue;
+      /* el nombre no puede acabar a media palabra; y «tosta de pisto» no es pisto: tiene que ir delante, no detrás de «de», «con» o «y» */
+      if(/[a-zñ]/.test(t[m.index+m[0].length]||'')&&!/^e?s\b/.test(t.slice(m.index+m[0].length)))continue;
+      if(/\b(de|del|con|y|sobre|rellen[oa]s?|bocadillo|tosta|pizza|croquetas?|ensalada|salsa|sopa|crema|hamburguesas?|tarta|helado)\b/.test(t.slice(0,m.index)))continue;
+      /* una sola palabra detrás del nombre: es una de las fotos de FOTOS */
+      const o=FOTOS[f[0]],[autor,url,lic]=f[1]?f:[o[4],URLF(o[5]),'CC BY 2.0'];
+      largo=m[0].length;mejor={src:`fotos/${f[1]?k:f[0]}.webp`,autor,url,lic};
+    }
+  }
+  return mejor;
+}
 function fotoDe(r){
   r=typeof r==='string'?{titulo:r}:r||{};
-  const t=nt(r.titulo).replace(/\bsin [\wñ]+/g,' '),lista=(r.ingredientes||[]).map(x=>nt(x&&x.nombre)).join(' ; '),hay=new Set(ingDe(t+' ; '+lista));
+  const t=nt(r.titulo).replace(/\bsin [\wñ]+/g,' '),lista=(r.ingredientes||[]).map(x=>nt(x&&x.nombre)).join(' ; '),hay=new Set(ingDe(t+' ; '+lista)),conocido=platoDe(nt(r.titulo));
+  if(conocido)return conocido;
+  /* platos con aspecto muy suyo de los que no hay foto: mejor los dibujos que una equivocada */
+  if(/\b(a la sal|wellington|piquillo\w* rellen|rellen\w+.*piquillo|a la romana|churros de|callos de|talos?|calcots)\b/.test(t))return null;
   let tipo='plato',p=1e9;for(const [n,re] of TIPO_DE){const m=re.exec(t);if(m&&m.index<p){p=m.index;tipo=n}}
   if(tipo==='macarron')tipo='pasta';
   if(tipo==='legum'&&/hamburgues|albondig|croquet/.test(t))return null;
@@ -1446,7 +1712,7 @@ function fotoDe(r){
     /* título sin ingredientes («Wok de verduras», «Ensalada mixta»): hace falta que la foto coincida en varias cosas */
     if(!di.length&&!si&&['plato','ens','legum'].includes(tipo)&&ve.length<3)continue;
     const s=(di.length?0:ve.length*2)+ve.filter(x=>di.includes(x)).length*3+(si?2:0)-ve.filter(x=>!di.includes(x)).length;
-    if(s>pun){pun=s;mejor={src:`fotos/${k}.webp`,autor,url:'https://www.flickr.com/photos/'+url}}
+    if(s>pun){pun=s;mejor={src:`fotos/${k}.webp`,autor,url:URLF(url),lic:'CC BY 2.0'}}
   }
   return mejor;
 }
@@ -1469,7 +1735,7 @@ function abrir(r){
   <details class="ut" id="ut"${utOpen()?' open':''}><summary>Utensilios <small>${(r.utensilios||[]).length} · toca para ${utOpen()?'ocultar':'ver'}</small></summary><div class="chips" style="padding-bottom:4px">${(r.utensilios||[]).map(u=>`<span class="chip on">${esc(u)}</span>`).join('')}</div></details>
   <h3>Elaboración</h3>${VOZ?`<div class="voz" id="vozBar"></div>`:''}<p class="hint">Toca cada paso al terminarlo.</p><ol class="pasos">${(r.pasos||[]).map((x,i)=>{const m=Number(x.minutos)||0,k=tkey(r,i);if(m>0&&!T[k])T[k]={total:Math.round(m*60),left:Math.round(m*60),end:null,done:false,label:`paso ${i+1} de ${r.titulo}`};return `<li tabindex="0"><span></span><div><p>${esc(x.texto)}</p>${m>0?`<div class="tm"><button type="button" class="timer" data-tk="${esc(k)}"></button><button type="button" class="treset" data-tr="${esc(k)}" aria-label="Reiniciar cronómetro" hidden>↺</button></div>`:''}</div></li>`}).join('')}</ol>
   ${(r.consejos||[]).filter(Boolean).length?`<h3>Consejos</h3><ul>${r.consejos.filter(Boolean).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
-  ${r.conservacion?`<h3>Conservación</h3><p>${esc(r.conservacion)}</p>`:''}${(r.alternativas||[]).length?`<h3>Otras formas de hacerla</h3><ul>${r.alternativas.map(a=>`<li><b>${esc(a.aparato)}:</b> ${esc(a.cambios)}</li>`).join('')}</ul>`:''}<div id="finBox"><button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button></div>${r._hoy?`<button type="button" id="otraHoy" style="width:100%;margin-top:12px">No me apetece: dame otra</button>`:''}<p class="hint" style="margin-top:24px">${esPropia(r)?'Receta de tu recetario, ordenada con ayuda de la IA. Revisa alérgenos y temperaturas de cocción.':'Receta generada con IA. Revisa alérgenos, frescura de los alimentos y temperaturas de cocción.'}</p>${ft?`<p class="hint">Foto orientativa de <a href="${ft.url}" target="_blank" rel="noopener">${esc(ft.autor)}</a>, recortada, con licencia <a href="https://creativecommons.org/licenses/by/2.0/deed.es" target="_blank" rel="noopener">CC BY 2.0</a>.</p>`:''}</div>`;
+  ${r.conservacion?`<h3>Conservación</h3><p>${esc(r.conservacion)}</p>`:''}${(r.alternativas||[]).length?`<h3>Otras formas de hacerla</h3><ul>${r.alternativas.map(a=>`<li><b>${esc(a.aparato)}:</b> ${esc(a.cambios)}</li>`).join('')}</ul>`:''}<div id="finBox"><button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button></div>${r._hoy?`<button type="button" id="otraHoy" style="width:100%;margin-top:12px">No me apetece: dame otra</button>`:''}<p class="hint" style="margin-top:24px">${esPropia(r)?'Receta de tu recetario, ordenada con ayuda de la IA. Revisa alérgenos y temperaturas de cocción.':'Receta generada con IA. Revisa alérgenos, frescura de los alimentos y temperaturas de cocción.'}</p>${ft?`<p class="hint">Foto orientativa de <a href="${ft.url}" target="_blank" rel="noopener">${esc(ft.autor)}</a>, recortada, ${LICENCIA(ft.lic)?`con licencia <a href="${LICENCIA(ft.lic)}" target="_blank" rel="noopener">${esc(ft.lic)}</a>`:'de dominio público'}.</p>`:''}</div>`;
   const fi=$('#shFoto img');if(fi)fi.onerror=()=>{$('#shFoto').remove();$('#sheet').classList.remove('confoto')};
   const ut=$('#ut');if(ut)ut.ontoggle=()=>{try{localStorage.setItem('clqh_utOpen',ut.open?'1':'0')}catch{}ut.querySelector('summary small').textContent=`${(r.utensilios||[]).length} · toca para ${ut.open?'ocultar':'ver'}`};
   pintaTimers();
@@ -2150,7 +2416,7 @@ async function cargar(user){
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
-    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 D)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 E)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 /* ---------- modo familiar (Acción 2.07) ---------- */
 function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
