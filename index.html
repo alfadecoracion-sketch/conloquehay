@@ -1660,7 +1660,10 @@ const PLATOS=/*PLATOS*/{
  "caprese":["ensalada (caprese|de tomate y mozzarella|de tomate con mozzarella)", "", "ens-caprese"],
  "ensaimada":["ensaimadas?", "salad|sobrasada", "Lisa Stevens from Sutton Coldfield, UK", "https://commons.wikimedia.org/wiki/File:Ensaimada_DSCN0885.jpg", "CC BY-SA 2.0"],
  "mazapan":["(figuritas de )?mazapan(es)?", "chocolate|tarta|pan de", "Tamorlan", "https://commons.wikimedia.org/wiki/File:Mazap%C3%A1n-2009.jpg", "CC BY 3.0"],
- "berenjenas-rellenas":["berenjenas? rellenas?", "atun|gamba|queso de cabra", "Maderibeyza", "https://commons.wikimedia.org/wiki/File:Karn%C4%B1yar%C4%B1k.JPG", "CC BY-SA 3.0"]
+ "berenjenas-rellenas":["berenjenas? rellenas?", "atun|gamba|queso de cabra", "Maderibeyza", "https://commons.wikimedia.org/wiki/File:Karn%C4%B1yar%C4%B1k.JPG", "CC BY-SA 3.0"],
+ "tarta-queso-japonesa":["(tarta|pastel) de queso (esponjos[oa] |algodon )?japones[a]?|cheesecake japones|tarta (japonesa de queso|de queso souffle)|japanese cheesecake", "turron|arandano|matcha|te verde|chocolate", "Valereee", "https://commons.wikimedia.org/wiki/File:Japanese_cheesecake_2_(cropped).jpg", "CC BY-SA 4.0"],
+ "arroz-setas":["arroz (?!blanco|con leche|negro)([a-z]+ ){0,5}(champinon(es)?|setas|boletus|hongos)", "gamba|langostino|marisco|calamar|pollo|chorizo|esparrago|curry|integral|crema de|ensalada|huevo", "pelican from Tokyo, Japan", "https://commons.wikimedia.org/wiki/File:Mushroom_rice_(5047537954).jpg", "CC BY-SA 2.0"],
+ "pastela":["pastill?as? (moruna|marroqui|de (espinacas?|pollo|pescado|verduras?|marisco|cordero|carne|pato|pichon|setas|salmon|bacalao|atun)( [a-z]+)*)|pastela( (moruna|marroqui))?|bastela", "caldo", "Vassia Atanassova - Spiritia", "https://commons.wikimedia.org/wiki/File:Fish_pastilla,_Beni_Mellal,_Morocco.jpg", "CC BY-SA 4.0"]
 }/*FIN*/;
 const LICENCIA=l=>{const m=/^CC (BY(?:-SA)?) (\d\.\d)/i.exec(l);return m?`https://creativecommons.org/licenses/${m[1].toLowerCase()}/${m[2]}/deed.es`:''};
 const URLF=u=>/^https/.test(u)?u:'https://www.flickr.com/photos/'+u;
@@ -1757,7 +1760,8 @@ async function iaFoto(prompt,images){
 const jsonDe=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'origin'});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
 const LIBRE=/^(cc0|cc[ -]by([ -]sa)?([ -]\d|$)|public domain|pd\b|by$|by-sa$|pdm$)/i;
 async function enCommons(q){
-  const j=await jsonDe('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({origin:'*',format:'json',formatversion:2,action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:14,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|Artist',iiurlwidth:330}));
+  const pide=()=>jsonDe('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({origin:'*',format:'json',formatversion:2,action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:14,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|Artist',iiurlwidth:330}));
+  let j=await pide();if(!j||j.error){await new Promise(k=>setTimeout(k,2500));j=await pide()}
   return (j&&j.query&&j.query.pages||[]).sort((a,b)=>a.index-b.index).map(p=>{const i=(p.imageinfo||[])[0]||{},m=i.extmetadata||{},d=document.createElement('template');d.innerHTML=(m.Artist||{}).value||'';
     return {v:i.thumburl,s:i.width>=960?String(i.thumburl||'').replace(/\/330px-/,'/960px-'):String(i.url||''),u:i.descriptionurl,a:d.content.textContent.replace(/\s+/g,' ').trim().slice(0,60),l:(m.LicenseShortName||{}).value||'',w:i.width,h:i.height,m:i.mime}})
     .filter(x=>x.v&&/\/330px-/.test(x.v)&&x.w>=600&&/jpeg|png|webp/.test(x.m)&&LIBRE.test(x.l));

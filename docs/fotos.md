@@ -192,6 +192,13 @@ Una foto solo sale si lo que se ve en ella está en la receta; si ninguna encaja
 | galletas.webp | Jamison Judd | https://www.flickr.com/photos/jamisonjudd/4810986199 |
 | flan.webp | DeepBluC | https://www.flickr.com/photos/deepsphotos/4763821781 |
 
+## Fotos buscadas por el nombre del plato
+
+Cuando un plato no está en esta colección (o es una variante, como «tarta de queso japonesa»), la app busca la foto al abrir
+la receta en Openverse y Wikimedia Commons, solo con licencias libres (CC0, dominio público, CC BY y CC BY-SA), y la IA elige
+la que corresponde o ninguna. La foto no se copia aquí: se enseña desde su archivo, con su autor, enlace y licencia al final de la receta.
+Al buscador solo se le envía el nombre del plato, nunca datos de la persona. Lo encontrado se guarda en la receta (`fw`) y en el móvil (`clqh_fotos`).
+
 ## Platos conocidos por su nombre
 
 Salen cuando el nombre de la receta es el del plato (`PLATOS` en `index.html`).
@@ -418,10 +425,6 @@ llevan CC BY-SA se siguen compartiendo con esa misma licencia.
 | ensaimada | [Ensaimada DSCN0885](https://commons.wikimedia.org/wiki/File:Ensaimada_DSCN0885.jpg) | Lisa Stevens from Sutton Coldfield, UK | CC BY-SA 2.0 |
 | mazapan | [Mazapán-2009](https://commons.wikimedia.org/wiki/File:Mazap%C3%A1n-2009.jpg) | Tamorlan | CC BY 3.0 |
 | berenjenas-rellenas | [Karnıyarık](https://commons.wikimedia.org/wiki/File:Karn%C4%B1yar%C4%B1k.JPG) | Maderibeyza | CC BY-SA 3.0 |
-
-## Fotos buscadas por el nombre del plato
-
-Cuando un plato no está en esta colección (o es una variante, como «tarta de queso japonesa»), la app busca la foto al abrir
-la receta en Openverse y Wikimedia Commons, solo con licencias libres (CC0, dominio público, CC BY y CC BY-SA), y la IA elige
-la que corresponde o ninguna. La foto no se copia aquí: se enseña desde su archivo, con su autor, enlace y licencia al final de la receta.
-Al buscador solo se le envía el nombre del plato, nunca datos de la persona. Lo encontrado se guarda en la receta (`fw`) y en el móvil (`clqh_fotos`).
+| tarta-queso-japonesa | [Japanese cheesecake 2 (cropped)](https://commons.wikimedia.org/wiki/File:Japanese_cheesecake_2_(cropped).jpg) | Valereee | CC BY-SA 4.0 |
+| arroz-setas | [Mushroom rice (5047537954)](https://commons.wikimedia.org/wiki/File:Mushroom_rice_(5047537954).jpg) | pelican from Tokyo, Japan | CC BY-SA 2.0 |
+| pastela | [Fish pastilla, Beni Mellal, Morocco](https://commons.wikimedia.org/wiki/File:Fish_pastilla,_Beni_Mellal,_Morocco.jpg) | Vassia Atanassova - Spiritia | CC BY-SA 4.0 |
