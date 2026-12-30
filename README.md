@@ -38,3 +38,4 @@ Publicada en https://conloquehay.vercel.app
 - **TikTok**: ficha pública (oEmbed). **Instagram y Facebook**: no permiten la lectura automática, así que se ofrece captura, pegar el texto o guardar solo el vídeo.
 - Sin receta escrita no se inventan cantidades. Un vídeo guardado sin receta se completa después desde su ficha.
 - **Compartir en Android**: `share_target` en `manifest.json`. `sw.js` recibe el envío en `/compartir`, lo deja en la caché `clqh-compartido` y la página lo recoge y lo borra. Solo funciona con la app instalada; iPhone no lo admite en apps web.
+- **Portada del vídeo**: en recetas de YouTube se muestra la portada del propio vídeo, pedida a YouTube al abrir la receta. No se guarda, recorta ni tapa, y enlaza al vídeo (normas de YouTube). Si falla, sale la foto orientativa o los dibujos.
