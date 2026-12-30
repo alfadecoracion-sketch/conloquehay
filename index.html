@@ -672,15 +672,28 @@ function sincroniza(){if(!uid||!enLinea())return;pendientes().forEach(k=>{if(S[k
 window.addEventListener('online',()=>{pintaOff();sincroniza()});
 window.addEventListener('offline',pintaOff);
 /* recetas propuestas y receta abierta: se guardan en el móvil para que una recarga no las borre (24 h) */
+/* títulos ya propuestos, para no repetir: p = con lo que tengo, s = temporada, h = cuidarte */
+let vistas={p:[],s:[],h:[]};
+function noRepitas(k){const v=vistas[k];return v.length?`
+YA PROPUESTAS, NO LAS REPITAS: ${v.join('; ')}. Propón platos distintos de verdad: no vale el mismo plato con otro nombre ni cambiando un solo ingrediente. Cambia de ingrediente principal, de técnica o de tipo de plato.`:''}
+function soloNuevas(k,l){
+  const pal=t=>new Set(ntw(t).split(/[^a-zñ]+/).filter(w=>w.length>3)),ya=vistas[k].map(pal);
+  const rep=x=>{const a=pal(x.titulo);return ya.some(b=>{const c=[...a].filter(w=>b.has(w)).length;return c&&c/Math.max(a.size,b.size)>=.8})};
+  const n=l.filter(x=>!rep(x)),o=n.length?n:l;
+  vistas[k]=vistas[k].concat(o.map(x=>String(x.titulo).slice(0,80))).slice(-24);return o;
+}
+function pintaBtnRec(){$('#bRec').textContent=props.length?'Proponer otras recetas':'Proponer recetas'}
 const kSes=()=>'clqh_sesion_'+uid,PROP=['p','s','h'];
 function guardaSesion(){
   if(!uid)return;
   const det={};for(const k in cacheDet)if(PROP.includes(k[0]))det[k]=cacheDet[k];
   const ab=$('#sheet').classList.contains('on')&&detalle?{r:detalle,ok:$$('.pasos li').map((li,i)=>li.classList.contains('ok')?i:-1).filter(i=>i>=0),y:$('#sheet').scrollTop}:null;
-  try{localStorage.setItem(kSes(),JSON.stringify({t:Date.now(),dueno,modo,props,sugs,sals,det,ab}))}catch(e){}
+  try{localStorage.setItem(kSes(),JSON.stringify({t:Date.now(),dueno,vistas,modo,props,sugs,sals,det,ab}))}catch(e){}
 }
 function recuperaSesion(){
-  const s=leeLocal(kSes());if(!s||s.dueno!==dueno||Date.now()-s.t>864e5)return;
+  const s=leeLocal(kSes());if(!s||s.dueno!==dueno)return;
+  if(s.vistas&&Date.now()-s.t<7*864e5)vistas=Object.assign({p:[],s:[],h:[]},s.vistas);
+  if(Date.now()-s.t>864e5)return;
   props=s.props||[];sugs=s.sugs||[];sals=s.sals||[];Object.assign(cacheDet,s.det||{});
   if(s.modo&&s.modo!==modo){const b=$(`#modo [data-m="${s.modo}"]`);if(b)b.click()}
   if(props.length)pintarProps(true);
@@ -1058,9 +1071,9 @@ $('#bSal').onclick=async()=>{
   const obj=salObj.join(', '),tengo=$('#salTengo').checked;
   const r=await ask(`Eres un cocinero de casa español con formación en nutrición. Propón 4 recetas variadas y apetecibles adecuadas para este objetivo: ${obj}.
 ${contexto()}
-REGLAS: solo con el equipamiento disponible; respeta las restricciones; recetas reales de cocina casera, nada de dietas extremas. ${tengo?'Usa sobre todo lo que tiene en casa; en "faltan" pon solo lo imprescindible.':'Puedes usar ingredientes que no tenga; ponlos en "faltan".'} Ten en cuenta pautas generales reconocidas para ese objetivo (por ejemplo, menos grasas saturadas para el colesterol, menos sal para la tensión, sin trazas de gluten si es sin gluten). En "motivo" explica en muy pocas palabras por qué ayuda (p. ej. "Rica en fibra soluble", "Baja en sal").
+REGLAS: solo con el equipamiento disponible; respeta las restricciones; recetas reales de cocina casera, nada de dietas extremas. ${tengo?'Usa sobre todo lo que tiene en casa; en "faltan" pon solo lo imprescindible.':'Puedes usar ingredientes que no tenga; ponlos en "faltan".'} Ten en cuenta pautas generales reconocidas para ese objetivo (por ejemplo, menos grasas saturadas para el colesterol, menos sal para la tensión, sin trazas de gluten si es sin gluten). En "motivo" explica en muy pocas palabras por qué ayuda (p. ej. "Rica en fibra soluble", "Baja en sal").${noRepitas('h')}
 Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetecible","motivo":"","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"faltan":[{"nombre":"","cantidad":""}]}]}`,{statusEl:$('#stSal'),stopBtn:$('#sSal'),btn:$('#bSal'),msg:'Preparando recetas para cuidarte…'});
-  if(!r)return;ev('recetas_cuidarte');sals=(r.recetas||[]).filter(x=>x&&x.titulo).map(x=>Object.assign(x,{objetivo:obj}));for(const k in cacheDet)if(k[0]==='h')delete cacheDet[k];
+  if(!r)return;ev('recetas_cuidarte');sals=soloNuevas('h',(r.recetas||[]).filter(x=>x&&x.titulo)).map(x=>Object.assign(x,{objetivo:obj}));for(const k in cacheDet)if(k[0]==='h')delete cacheDet[k];
   guardaSesion();$('#sals').innerHTML=sals.length?sals.map((x,i)=>tarjeta(x,i,'h')).join(''):'<p class="hint">No han salido recetas. Vuelve a intentarlo.</p>';
   $('#bSal').textContent='Otras recetas';
 };
@@ -1142,6 +1155,7 @@ CONGELADOR: ${zona('congelador')}.
 DESPENSA: ${zona('despensa')}.
 GUSTOS: ${p.gustos||'sin indicar'}.${b.length?`\nRECETAS QUE LE ENCANTAN: ${b.join('; ')}.`:''}${m.length?`\nRECETAS QUE NO LE GUSTARON: ${m.join('; ')}.`:''}`;
 }
+$('#props').addEventListener('click',e=>{if(e.target.closest('#otras')){$('#stRec').scrollIntoView({behavior:'smooth',block:'center'});$('#bRec').click()}});
 $('#bRec').onclick=async()=>{
   if(!perfilCompleto()){toast('Primero añade tus utensilios en Mi cocina');go('cocina');return}
   if(!S.despensa.ingredientes.length&&modo==='A'){$('#stRec').className='status err';$('#stRec').textContent='Apunta antes lo que tienes: fotos nuevas o a mano.';return}
@@ -1151,15 +1165,17 @@ $('#bRec').onclick=async()=>{
 ${contexto()}
 REGLAS: cada receta debe poder hacerse SOLO con el equipamiento disponible (si no hay horno, nada de horno, etc.). Respeta las restricciones. ${reglaModo}
 Tipo de plato: ${tipo==='Todos'?'cualquiera':tipo}. ${tiempo?`Tiempo total máximo: ${tiempo} minutos.`:''} ${dific!=='Todas'?`Dificultad: ${dific}.`:''} ${extra?`Petición: ${extra}.`:''}
-Aprovecha primero lo perecedero y lo que caduca antes. Responde solo con JSON:
+Aprovecha primero lo perecedero y lo que caduca antes.${noRepitas('p')}
+Responde solo con JSON:
 {"recetas":[{"titulo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"usa":["tomate","huevo"],"faltan":[{"nombre":"nata para cocinar","cantidad":"200 ml"}]}]}`,{statusEl:$('#stRec'),stopBtn:$('#sRec'),btn:$('#bRec'),msg:'Pensando recetas para tu cocina…'});
-  if(!r)return;props=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();guardaSesion();ev('recetas_pedidas',{modo,n:props.length});
+  if(!r)return;props=soloNuevas('p',(r.recetas||[]).filter(x=>x&&x.titulo));for(const k in cacheDet)if(k[0]==='p')delete cacheDet[k];pintarProps();guardaSesion();ev('recetas_pedidas',{modo,n:props.length});
 };
 function tarjeta(x,i,pre){const f=(x.faltan||[]).filter(y=>y&&y.nombre),ver={p:'ver',s:'vs',h:'vh'}[pre],fc={p:'fc',s:'fcs',h:'fch'}[pre];return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb">${x.motivo?`<span class="motivo">${esc(x.motivo)}</span>`:''}<h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-${ver}="${i}">Ver receta completa</button>${f.length?`<button data-${fc}="${i}">Añadir a la compra</button>`:''}</div></div></article>`}
 function misHoy(){const mx=modo==='A'?0:2;return S.recetario.recetas.map((x,i)=>({x,i,f:faltanDe(x)})).filter(o=>esPropia(o.x)&&(o.x.ingredientes||[]).length&&o.f.length<=mx).sort((a,b)=>a.f.length-b.f.length||(b.x.fav?1:0)-(a.x.fav?1:0)).slice(0,3)}
 function pintarProps(quieto){
+  pintaBtnRec();
   const mh=misHoy();
-  $('#props').innerHTML=(mh.length?`<div class="mias"><h3>De tu recetario</h3>${mh.map(o=>`<div class="it"><div><b>${esc(o.x.titulo)}</b><br><small class="hint">${o.f.length?'Te falta: '+esc(o.f.map(y=>y.nombre).join(', ')):'Puedes hacerla hoy'}</small></div><button class="pri" data-vr="${o.i}">Ver</button></div>`).join('')}</div>`:'')+(props.length?`<h2 class="propsT">Puedes hacer</h2>`+props.map((x,i)=>tarjeta(x,i,'p')).join(''):'<p class="hint">No salieron recetas. Prueba con otra opción o más ingredientes.</p>');
+  $('#props').innerHTML=(mh.length?`<div class="mias"><h3>De tu recetario</h3>${mh.map(o=>`<div class="it"><div><b>${esc(o.x.titulo)}</b><br><small class="hint">${o.f.length?'Te falta: '+esc(o.f.map(y=>y.nombre).join(', ')):'Puedes hacerla hoy'}</small></div><button class="pri" data-vr="${o.i}">Ver</button></div>`).join('')}</div>`:'')+(props.length?`<h2 class="propsT">Puedes hacer</h2>`+props.map((x,i)=>tarjeta(x,i,'p')).join('')+'<button type="button" class="big" id="otras" style="width:100%;margin:0 0 24px">Proponer otras recetas</button>':'<p class="hint">No salieron recetas. Prueba con otra opción o más ingredientes.</p>');
   if(!quieto)$('#props').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function faltaACompra(f,titulo){let n=0;(f||[]).forEach(y=>{if(!y||!y.nombre)return;const t=`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`;if(!S.compra.items.some(z=>norm(z.t)===norm(t))){S.compra.items.push({t,hecho:false,receta:titulo||''});n++}});save('compra');renderCompra();toast(n?`${n} cosa(s) añadidas a la compra`:'Ya estaba en la lista')}
@@ -1679,9 +1695,9 @@ $('#bSug').onclick=async()=>{
   const hoy=new Date(),fs=`${hoy.getDate()} de ${MESES[hoy.getMonth()]} de ${hoy.getFullYear()}`;
   const r=await ask(`Eres un cocinero de casa español. Hoy es ${fs} y la persona vive en España. Propón 4 recetas sugeridas para estos días, variadas entre sí: platos de temporada (con productos que están en su mejor momento este mes), platos típicos de las fiestas o fechas señaladas de las próximas semanas, y platos adaptados a sus gustos.
 ${contexto()}
-REGLAS: solo con el equipamiento disponible; respeta las restricciones; no repitas recetas que ya le encantan. En "motivo" explica en muy pocas palabras por qué la propones (p. ej. "De temporada: alcachofa", "Para Nochebuena", "Te gustan los guisos"). En "faltan" pon lo que tendría que comprar porque no está en su despensa ni en sus básicos.
+REGLAS: solo con el equipamiento disponible; respeta las restricciones; no repitas recetas que ya le encantan. En "motivo" explica en muy pocas palabras por qué la propones (p. ej. "De temporada: alcachofa", "Para Nochebuena", "Te gustan los guisos"). En "faltan" pon lo que tendría que comprar porque no está en su despensa ni en sus básicos.${noRepitas('s')}
 Responde solo con JSON: {"recetas":[{"titulo":"","descripcion":"una frase apetecible","motivo":"","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":2,"utensilios":["Sartén"],"faltan":[{"nombre":"","cantidad":""}]}]}`,{statusEl:$('#stSug'),stopBtn:$('#sSug'),btn:$('#bSug'),msg:'Buscando ideas de temporada…'});
-  if(!r)return;ev('sugerencias_temporada');sugs=(r.recetas||[]).filter(x=>x&&x.titulo);for(const k in cacheDet)if(k[0]==='s')delete cacheDet[k];
+  if(!r)return;ev('sugerencias_temporada');sugs=soloNuevas('s',(r.recetas||[]).filter(x=>x&&x.titulo));for(const k in cacheDet)if(k[0]==='s')delete cacheDet[k];
   guardaSesion();$('#sugs').innerHTML=sugs.length?sugs.map((x,i)=>tarjeta(x,i,'s')).join(''):'<p class="hint">No han salido sugerencias. Vuelve a intentarlo.</p>';
   $('#bSug').textContent='Otras sugerencias';
 };
@@ -2121,7 +2137,7 @@ async function cargar(user){
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
-    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 B)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 C)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 /* ---------- modo familiar (Acción 2.07) ---------- */
 function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
