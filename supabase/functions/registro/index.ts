@@ -1,4 +1,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5';
+
+// Entrar con Google: el pase (id_token) se comprueba con las claves públicas de Google y tiene que ser para esta app.
+const GOOGLE_ID = Deno.env.get('GOOGLE_CLIENT_ID') || '';
+const clavesGoogle = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -12,12 +17,22 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'metodo' }, 405);
   let body: any;
   try { body = await req.json(); } catch { return json({ error: 'Datos no válidos' }, 400); }
-  const email = String(body.email || '').trim().toLowerCase();
-  const password = String(body.password || '');
-  const nombre = String(body.nombre || '').trim().slice(0, 60);
+  let email = String(body.email || '').trim().toLowerCase();
+  let password: string | undefined = String(body.password || '');
+  let nombre = String(body.nombre || '').trim().slice(0, 60);
   const codigo = String(body.codigo || '').trim();
+  if (body.google) {
+    if (!GOOGLE_ID) return json({ error: 'El acceso con Google aún no está activado.' }, 503);
+    try {
+      const { payload } = await jwtVerify(String(body.google), clavesGoogle, { audience: GOOGLE_ID, issuer: ['https://accounts.google.com', 'accounts.google.com'] });
+      if (payload.email_verified !== true || !payload.email) throw new Error('correo sin verificar');
+      email = String(payload.email).toLowerCase();
+      nombre = String(payload.given_name || payload.name || '').trim().slice(0, 60);
+      password = undefined;
+    } catch { return json({ error: 'Google no ha confirmado tu cuenta. Prueba otra vez.' }, 401); }
+  }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ error: 'El correo no parece válido.' }, 400);
-  if (password.length < 8) return json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
+  if (password !== undefined && password.length < 8) return json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
   if (!codigo) return json({ error: 'Falta el código de invitación.' }, 400);
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
