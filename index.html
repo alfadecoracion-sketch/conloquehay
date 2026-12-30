@@ -1725,8 +1725,8 @@ function dibujosDe(r){
   (r.ingredientes||[]).forEach(i=>{const n=nt(i&&i.nombre),x=ING_DE.find(x=>x[1].test(n));if(x)pon(x[0],x[2])});
   return o.slice(0,3);
 }
-/* La foto que pone la persona: recortada y muy reducida (menos de 60 KB), dentro de la propia receta */
-const MAX_MIAS=40;
+/* La foto que pone la persona: recortada y muy reducida (unos 45 KB como mucho): todo el recetario se vuelve a enviar en cada cambio */
+const MAX_MIAS=25;
 async function encogeMia(f){
   const abre=[async()=>{const u=URL.createObjectURL(f),i=new Image();try{await new Promise((r,j)=>{i.onload=r;i.onerror=j;i.src=u})}finally{setTimeout(()=>URL.revokeObjectURL(u),4000)}return [i,i.naturalWidth,i.naturalHeight]},async()=>{const m=await createImageBitmap(f);return [m,m.width,m.height]}];
   for(const a of abre){
@@ -1737,7 +1737,7 @@ async function encogeMia(f){
       const vacia=c.toDataURL('image/jpeg',.7).length;
       x.drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,0,0,W,H);
       if(c.toDataURL('image/jpeg',.7).length<=vacia*1.1)continue;/* algunos móviles devuelven la foto en blanco */
-      for(const k of[.7,.55,.4,.25]){const d=c.toDataURL('image/jpeg',k);if(d.length<60000||k===.25)return d}
+      for(const k of[.7,.55,.4,.25]){const d=c.toDataURL('image/jpeg',k);if(d.length<45000||k===.25)return d}
     }catch(e){}
   }
   return null;
@@ -2449,7 +2449,7 @@ async function cargar(user){
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
-    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 F)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 G)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 /* ---------- modo familiar (Acción 2.07) ---------- */
 function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
