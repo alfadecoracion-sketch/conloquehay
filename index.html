@@ -329,7 +329,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
   <div class="row"><button type="button" class="oli" id="famCrear">Dar un código a un familiar</button></div>
   <div id="famCodigo" hidden style="margin-top:10px"></div>
   <details style="margin-top:12px"><summary>Quiero ayudar a un familiar</summary>
-   <form class="row" id="famUnir" style="margin-top:8px"><input type="text" id="famIn" placeholder="Código de 6 letras" maxlength="6" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></details>
+   <form class="row" id="famUnir" style="margin-top:8px"><input type="text" id="famIn" placeholder="Código que te han enviado" maxlength="8" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></details>
   <div id="famLista" style="margin-top:10px"></div>
   <p class="status" id="stFam"></p></details>
  <details class="card sec" id="invCard"><summary><span class="ico" aria-hidden="true">💌</span><span class="t"><b>Invita a familia y amigos</b><small>Les llega el enlace y su código</small></span></summary>
@@ -350,7 +350,7 @@ details.ut{margin:18px 0 0}details.ut summary{cursor:pointer;list-style:none;dis
  </details>
  <details class="card sec" id="orgCard"><summary><span class="ico" aria-hidden="true">🏢</span><span class="t"><b id="orgCardT">¿Tienes código de empresa?</b><small>Trabajo, residencia, centro…</small></span></summary>
   <div id="orgSin"><p class="hint">Si tu empresa, tu residencia o tu universidad usa «Con lo que hay», escribe aquí su código. Ellos nunca ven lo que cocinas ni lo que tienes en casa.</p>
-   <form class="row" id="orgUnir"><input type="text" id="orgIn" placeholder="Código, p. ej. EMPRESA-2027" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></div>
+   <form class="row" id="orgUnir"><input type="text" id="orgIn" placeholder="Código que te han dado" maxlength="20" autocomplete="off" style="flex:1;text-transform:uppercase"><button class="pri">Unirme</button></form></div>
   <div id="orgCon" hidden><p class="hint" id="orgCon1"></p><div id="orgPanel"></div><div class="row" style="margin-top:8px"><button type="button" class="lnk" id="orgSalir">Salir de la organización</button></div></div>
   <p class="status" id="stOrg"></p></details>
  <details class="card sec cuenta" id="cuentaCard"><summary><span class="ico" aria-hidden="true">🔒</span><span class="t"><b>Tu cuenta</b><small>Contraseña, salir, borrar</small></span></summary>
@@ -1518,8 +1518,8 @@ const eurTxt=v=>v.toLocaleString('es-ES',{style:'currency',currency:'EUR',minimu
 function pintaAhorro(){
   const reg=(S.recetario.ahorro&&S.recetario.ahorro.reg)||[],card=$('#ahorroCard');if(!card)return;
   card.hidden=!reg.length;if(!reg.length)return;
-  const mes=diaLocal().slice(0,7),suma=(l,k)=>l.reduce((t,x)=>t+(x[k]||0),0);
-  const rm=reg.filter(x=>x.f.slice(0,7)===mes),tot={kg:suma(reg,'kg'),eur:suma(reg,'eur'),skg:suma(reg,'skg'),seur:suma(reg,'seur')};
+  const mes=diaLocal().slice(0,7),suma=(l,k)=>l.reduce((t,x)=>t+(Number(x[k])||0),0);
+  const rm=reg.filter(x=>String(x.f||'').slice(0,7)===mes),tot={kg:suma(reg,'kg'),eur:suma(reg,'eur'),skg:suma(reg,'skg'),seur:suma(reg,'seur')};
   const m={kg:suma(rm,'kg'),eur:suma(rm,'eur'),skg:suma(rm,'skg'),seur:suma(rm,'seur')};
   $('#ahorroTxt').innerHTML=`<p class="hint" style="margin:0">En ${MESES[new Date().getMonth()]}, con ${rm.length} ${rm.length===1?'receta':'recetas'}:</p>
   <div class="cifras"><div class="cifra"><b>${kgTxt(m.kg)}</b><span>de comida de tu casa</span></div><div class="cifra"><b>${eurTxt(m.eur)}</b><span>que no se han tirado</span></div></div>
@@ -1588,7 +1588,9 @@ document.addEventListener('click',e=>{
 },true);
 $('#sheet').addEventListener('scroll',()=>{$('#sheet').classList.toggle('baja',$('#sheet').scrollTop>220)},{passive:true});
 $('#cerrar').onclick=()=>{callar();$('#sheet').classList.remove('on');document.body.style.overflow='';guardaSesion()};
-function alRecetario(r){let i=recIdx(r);if(i<0){S.recetario.recetas.unshift(r);let n=0;S.recetario.recetas=S.recetario.recetas.filter(x=>esPropia(x)||x.fav||(x.hechas||0)>0||++n<=80);i=recIdx(r)}return S.recetario.recetas[i]}
+/* contador y fecha de «cocinada»: siempre número y fecha de verdad, vengan de donde vengan */
+function cuentaHechas(r){if(r.hechas!=null)r.hechas=Math.max(0,Math.floor(Number(r.hechas))||0);if(r.ultima&&isNaN(new Date(r.ultima)))delete r.ultima;return r}
+function alRecetario(r){let i=recIdx(r);if(i<0){cuentaHechas(r);S.recetario.recetas.unshift(r);let n=0;S.recetario.recetas=S.recetario.recetas.filter(x=>esPropia(x)||x.fav||(x.hechas||0)>0||++n<=80);i=recIdx(r)}return S.recetario.recetas[i]}
 $('#guardar').onclick=()=>{if(!detalle)return;alRecetario(detalle);save('recetario');renderRecetario();pintaShVal();toast('Guardada en tu recetario')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))$('#cerrar').click()});
 
@@ -2129,6 +2131,7 @@ async function cargar(user){
     (data||[]).forEach(r=>{if(S[r.key])S[r.key]=Object.assign(S[r.key],r.data)});
     if(local)pend.forEach(k=>{if(S[k]&&local[k])S[k]=Object.assign(S[k],local[k])});
   }
+  if(Array.isArray(S.recetario.recetas))S.recetario.recetas=S.recetario.recetas.filter(x=>x&&typeof x==='object').map(cuentaHechas);
   guardaLocal();pintaOff();pintaFamBar();if(!error)sincroniza();pintaFamilia();cargaOrg();
   if(!S.cocina.basicosOff)S.cocina.basicosOff=[];
   if(S.cocina.perfil.gustos==null)S.cocina.perfil.gustos='';
@@ -2174,7 +2177,7 @@ $('#famCrear').onclick=async()=>{
   ev('familia_codigo');
 };
 $('#famUnir').onsubmit=async e=>{
-  e.preventDefault();const v=$('#famIn').value.trim().toUpperCase(),st=$('#stFam');if(v.length<6){st.className='status err';st.textContent='El código tiene 6 letras o números.';return}
+  e.preventDefault();const v=$('#famIn').value.trim().toUpperCase(),st=$('#stFam');if(v.length<6){st.className='status err';st.textContent='Escribe el código entero, tal como te lo han enviado.';return}
   st.className='status';st.textContent='Uniéndote…';
   const {data,error}=await sb.rpc('unirse_familia',{p_code:v});
   if(error||!data){st.className='status err';st.textContent=famErr(error);return}
@@ -2225,7 +2228,7 @@ $('#orgUnir').onsubmit=async e=>{
   e.preventDefault();const v=$('#orgIn').value.trim().toUpperCase(),st=$('#stOrg');if(v.length<6){st.className='status err';st.textContent='El código tiene al menos 6 letras o números.';return}
   st.className='status';st.textContent='Comprobando el código…';
   const {data,error}=await sb.rpc('unirse_org',{p_code:v});
-  if(error){const m=String(error.message||'');st.className='status err';st.textContent=/ya perteneces/.test(m)?'Ya estás en una organización. Sal de ella primero.':/no válido/.test(m)?'Ese código no vale, está completo o ya no está activo.':/function|schema|does not exist|404/i.test(m)?'Esta función aún no está activada en el servidor.':'No se pudo. Revisa la conexión y vuelve a intentarlo.';return}
+  if(error||!data){const m=error?String(error.message||''):'no válido';st.className='status err';st.textContent=/demasiados/.test(m)?'Demasiados intentos. Espera 15 minutos.':/ya perteneces/.test(m)?'Ya estás en una organización. Sal de ella primero.':/no válido/.test(m)?'Ese código no vale, está completo o ya no está activo.':/function|schema|does not exist|404/i.test(m)?'Esta función aún no está activada en el servidor.':'No se pudo. Revisa la conexión y vuelve a intentarlo.';return}
   $('#orgIn').value='';st.textContent=`¡Listo! Ya estás en ${data}.`;ev('org_unirse');cargaOrg();
 };
 $('#orgSalir').onclick=async()=>{
