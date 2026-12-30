@@ -418,3 +418,10 @@ llevan CC BY-SA se siguen compartiendo con esa misma licencia.
 | ensaimada | [Ensaimada DSCN0885](https://commons.wikimedia.org/wiki/File:Ensaimada_DSCN0885.jpg) | Lisa Stevens from Sutton Coldfield, UK | CC BY-SA 2.0 |
 | mazapan | [Mazapán-2009](https://commons.wikimedia.org/wiki/File:Mazap%C3%A1n-2009.jpg) | Tamorlan | CC BY 3.0 |
 | berenjenas-rellenas | [Karnıyarık](https://commons.wikimedia.org/wiki/File:Karn%C4%B1yar%C4%B1k.JPG) | Maderibeyza | CC BY-SA 3.0 |
+
+## Fotos buscadas por el nombre del plato
+
+Cuando un plato no está en esta colección (o es una variante, como «tarta de queso japonesa»), la app busca la foto al abrir
+la receta en Openverse y Wikimedia Commons, solo con licencias libres (CC0, dominio público, CC BY y CC BY-SA), y la IA elige
+la que corresponde o ninguna. La foto no se copia aquí: se enseña desde su archivo, con su autor, enlace y licencia al final de la receta.
+Al buscador solo se le envía el nombre del plato, nunca datos de la persona. Lo encontrado se guarda en la receta (`fw`) y en el móvil (`clqh_fotos`).

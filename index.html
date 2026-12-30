@@ -649,7 +649,7 @@ function leeLocal(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catc
 function guardaLocal(){if(!uid)return;try{localStorage.setItem(kDatos(),JSON.stringify(S))}catch(e){}}
 function pendientes(){return leeLocal(kPend())||[]}
 function marcaPend(k,on){if(!uid)return;try{const p=pendientes().filter(x=>x!==k);if(on)p.push(k);localStorage.setItem(kPend(),JSON.stringify(p))}catch(e){}pintaOff()}
-function borraLocal(){try{Object.keys(localStorage).filter(k=>/^clqh_(datos|pend|sesion)_/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('clqh_cocina')}catch(e){}}
+function borraLocal(){try{Object.keys(localStorage).filter(k=>/^clqh_(datos|pend|sesion|fotos)(_|$)/.test(k)).forEach(k=>localStorage.removeItem(k));sessionStorage.removeItem('clqh_cocina')}catch(e){}}
 const enLinea=()=>navigator.onLine!==false;
 function pintaOff(){
   const b=$('#offBar');if(!b)return;
@@ -1200,8 +1200,9 @@ async function verDetalle(p,key,ui){
 ${contexto()}
 ${p.objetivo?`OBJETIVO DE SALUD: ${p.objetivo}. Ajusta ingredientes, cantidades y técnica a ese objetivo, y añade en "consejos" uno que explique por qué ayuda.\n`:''}${(p.faltan||[]).length?`Ingredientes que la persona comprará: ${p.faltan.map(y=>y.nombre).join(', ')}.`:'No hay que comprar nada: usa solo lo que tiene y los básicos.'}
 REGLAS: usa SOLO el equipamiento disponible y di en cada paso qué utensilio se usa, con temperatura, potencia o fuego (bajo/medio/alto) cuando proceda. Cantidades exactas para ${p.raciones||S.cocina.perfil.comensales} raciones, en g, ml, unidades o cucharadas. Pasos claros y ordenados desde sacar los ingredientes hasta emplatar, con el tiempo de cada uno. Respeta las restricciones y ten en cuenta sus gustos. Marca "falta": true en los ingredientes que haya que comprar.
+${FQ}
 Responde solo con JSON:
-{"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén 28 cm"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":""}`,{statusEl:ui.st,stopBtn:ui.stop,btn:ui.btn,msg:`Escribiendo la receta de ${p.titulo}…`,maxTokens:5000});
+{"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén 28 cm"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":"","fq":{"a":"","b":"","c":""}}`,{statusEl:ui.st,stopBtn:ui.stop,btn:ui.btn,msg:`Escribiendo la receta de ${p.titulo}…`,maxTokens:5000});
   if(!r||!r.titulo)return;r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));cacheDet[key]=r;abrir(r);ev('receta_vista',{titulo:String(r.titulo).slice(0,80),origen:key[0]});
 }
 function pintaShVal(){
@@ -1665,6 +1666,11 @@ const LICENCIA=l=>{const m=/^CC (BY(?:-SA)?) (\d\.\d)/i.exec(l);return m?`https:
 const URLF=u=>/^https/.test(u)?u:'https://www.flickr.com/photos/'+u;
 /* lo que no cambia el aspecto del plato y suele acompañar al nombre en los títulos de vídeos y webs */
 const ADORNO=/\b(caser[oa]s?|facil(es)?|rapid[oa]s?|tradicional(es)?|autentic[oa]s?|clasic[oa]s?|jugos[oa]s?|perfect[oa]s?|crujientes?|esponjos[oa]s?|cremos[oa]s?|delicios[oa]s?|ric[oa]s?|exquisit[oa]s?|irresistibles?|tiern[oa]s?|suaves?|express|de (la|mi) (abuela|madre)|de toda la vida|paso a paso|en (la )?(airfryer|thermomix|microondas|freidora( de aire| sin aceite)?|olla( \w+)?|cazuela|sarten|\d+ minutos)|(muy|super|bien)|[\d]+ ingredientes)\b/g;
+/* palabras que no cambian la pinta del plato. Si en el nombre queda alguna otra («japonesa», «de turrón»), es una variante y la foto general no vale */
+const NEUTRA=/^(a|al|e|o|u|y|la|el|lo|los|las|de|del|con|sin|en|un|una|unos|unas|para|su|sus|mi|estilo|receta|plato|horno|plancha|caser[oa]s?|tradicional(es)?|clasic[oa]s?|autentic[oa]s?|especial(es)?|fresc[oa]s?|natural(es)?|jugos[oa]s?|cremos[oa]s?|calientes?|templad[oa]s?|fri[oa]s?|rapid[oa]s?|facil(es)?|sencill[oa]s?|ligera?s?|dos|tres|cuatro|personas?|domingo|abuela|madre|casa|hogar|toque|poco|sal|aceite|oliva|virgen|perejil|ajos?|cebollas?|cebolleta|laurel|oregano|romero|tomillo|pimienta|patatas?|patatitas|verduras?|verduritas|hortalizas|guarnicion|ensalada|limon|hierbas|provenzales|provenzal|aromatic[oa]s|especias|especiad[oa]s?|vino|blanco|navidad|navarr[oa]s?|espanol[ae]?s?|manchego|asturian[ao]s?|gallega|castellan[ao]s?|andaluz[a]?|madrilen[oa]s?|riojan[ao]s?|valencian[ao]s?|reyes)$/;
+/* nombres completos ya comprobados con su foto */
+const SABIDAS=/\b(churros con chocolate|brownie de chocolate|quesada pasiega|macedonia de frutas?|compota de manzana|cuajada con miel|canutillos de crema|coulant de chocolate|salmorejo cordobes|espaguetis al pesto|croquetas de jamon|empanadillas de atun|ensaladilla rusa|papas arrugadas( con mojo)?|patatas rellenas de carne|huevos rotos con (patatas y )?jamon|huevos rellenos( de atun)?|revuelto de gambas( y ajetes)?|espinacas a la catalana|esparragos con mayonesa|zarzuela de (pescado|marisco)|escalope de ternera( empanado)?|carrilleras al vino tinto|redondo de ternera( en salsa)?|cochinillo asado|pastel de carne( y pure)?|pizza de jamon y champinones|pollo (salteado )?con champinones( y nata)?|pollo en salsa de champinones|macarrones con tomate|(macarrones|pasta) con atun( y tomate)?|espaguetis con ajo( y guindilla)?|pasta (cremosa )?con champinones|pechugas? de pollo empanadas?|filetes? de pollo a la plancha|pollo al curry con arroz|pure de patatas?|ensalada cesar con pollo|ensalada griega|crema de champinones|poke de salmon|pan de platano)\b/g;
+const raras=t=>(t.match(/[a-zñ]+/g)||[]).filter(x=>x.length>1&&!NEUTRA.test(x));
 function platoDe(titulo){
   if(/vegan|vegetarian|\bsin (carne|pescado|marisco|jamon|chorizo|horno)\b/.test(titulo))return null;
   let mejor=null,largo=0;
@@ -1679,14 +1685,13 @@ function platoDe(titulo){
       if(/\b(de|del|con|y|sobre|rellen[oa]s?|bocadillo|tosta|pizza|croquetas?|ensalada|salsa|sopa|crema|hamburguesas?|tarta|helado)\b/.test(t.slice(0,m.index)))continue;
       /* una sola palabra detrás del nombre: es una de las fotos de FOTOS */
       const o=FOTOS[f[0]],[autor,url,lic]=f[1]?f:[o[4],URLF(o[5]),'CC BY 2.0'];
-      largo=m[0].length;mejor={src:`fotos/${f[1]?k:f[0]}.webp`,autor,url,lic};
+      const cola=t.slice(m.index+m[0].length).replace(/^e?s\b/,'');
+      largo=m[0].length;mejor={src:`fotos/${f[1]?k:f[0]}.webp`,autor,url,lic,exacta:!raras(t.slice(0,m.index)+' '+cola).length||!raras(t.replace(SABIDAS,' ')).length};
     }
   }
   return mejor;
 }
-function fotoDe(r){
-  r=typeof r==='string'?{titulo:r}:r||{};
-  const mia=(S.recetario&&S.recetario.recetas||[]).find(x=>x.titulo===r.titulo&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(x.foto||''));if(mia)return {src:mia.foto,mia:true};
+function fotoFija(r){
   const t=nt(r.titulo).replace(/\bsin [\wñ]+/g,' '),lista=(r.ingredientes||[]).map(x=>nt(x&&x.nombre)).join(' ; '),hay=new Set(ingDe(t+' ; '+lista)),conocido=platoDe(nt(r.titulo));
   if(conocido)return conocido;
   /* platos con aspecto muy suyo de los que no hay foto: mejor los dibujos que una equivocada */
@@ -1716,8 +1721,84 @@ function fotoDe(r){
     const s=(di.length?0:ve.length*2)+ve.filter(x=>di.includes(x)).length*3+(si?2:0)-ve.filter(x=>!di.includes(x)).length;
     if(s>pun){pun=s;mejor={src:`fotos/${k}.webp`,autor,url:URLF(url),lic:'CC BY 2.0'}}
   }
+  if(mejor){let q=t.replace(ADORNO,' ');for(const [,re] of TIPO_DE.concat(ING_DE))q=q.replace(new RegExp(re.source+'\\w*','g'),' ');mejor.exacta=!raras(q.replace(COCINADO,' ')).length||!raras(t.replace(ADORNO,' ').replace(SABIDAS,' ')).length}
   return mejor;
 }
+const COCINADO=/\b(salteado?s?|salteadas?|rehogad\w+|guisad\w+|estofad\w+|asad\w+|hervid\w+|cocid\w+|revuelt\w+|escalfad\w+|integral\w*|mixt[oa]s?|variad[oa]s?|campestre|bolones\w*|carbonara|blanc[oa]s?|verdes?|fritos?|picada|carne|wok|parrilla|vapor)\b/g;
+/* La foto de cada receta, por este orden: la tuya · la que se buscó y comprobó por su nombre · la de la colección, solo si el plato es ese mismo
+   y no la lleva ya otra receta del recetario. Si no hay, se busca en archivos de fotos libres (buscaFoto) y mientras salen los dibujos. */
+const FQ='"fq" sirve para buscar una foto del plato terminado (1 a 4 palabras cada uno): "a", nombre internacional o en inglés del plato exacto con su variante; "b", nombre en su idioma de origen o en español; "c", en inglés, el plato existente más parecido a la vista.';
+const kFotos='clqh_fotos',MAX_BUSCA=10,FOTO_OK=/^(fotos\/[\w-]+\.webp|https:\/\/(upload|thumb)\.wikimedia\.org\/[^\s"'<>]+|https:\/\/(live|farm\d+)\.static\.?flickr\.com\/[\w./-]+)$/;
+const FW=(()=>{try{return JSON.parse(localStorage.getItem(kFotos))||{}}catch(e){return {}}})();
+const guardaFW=()=>{try{const k=Object.keys(FW).filter(x=>x!=='_');if(k.length>300)k.slice(0,k.length-300).forEach(x=>delete FW[x]);localStorage.setItem(kFotos,JSON.stringify(FW))}catch(e){}};
+const enRecetario=r=>(S.recetario&&S.recetario.recetas||[]).find(x=>x.titulo===r.titulo);
+const fijas=new Map();
+function fijaDe(r){const k=r.titulo+'|'+(r.ingredientes||[]).length;if(!fijas.has(k)){if(fijas.size>400)fijas.clear();fijas.set(k,fotoFija(r))}return fijas.get(k)}
+function webDe(r){const x=enRecetario(r),m=FW[nt(r.titulo)],w=[m,x&&x.fw,r.fw].find(w=>w&&FOTO_OK.test(w.s||'')&&/^https:\/\//.test(w.u||'')&&!((m&&m.no)||[]).includes(w.s));
+  return w?{src:w.s,autor:w.a||'autor desconocido',url:esc(w.u),lic:w.l||'',parecida:!!w.p,web:true}:null}
+/* las fotos que ya llevan las demás recetas del recetario; de dos iguales, se la queda la más antigua */
+function usadas(r){const R=S.recetario&&S.recetario.recetas||[],i=R.findIndex(x=>x.titulo===r.titulo),o=new Set();
+  R.forEach((x,j)=>{if(j===i||x.foto)return;const w=webDe(x);if(w){o.add(w.src);return}if(i<0||j>i){const f=fijaDe(x);if(f&&f.exacta)o.add(f.src)}});return o}
+function fotoDe(r){
+  r=typeof r==='string'?{titulo:r}:r||{};
+  const x=enRecetario(r);if(x&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(x.foto||''))return {src:x.foto,mia:true};
+  const w=webDe(r);if(w)return w;
+  const f=fijaDe(r),no=(FW[nt(r.titulo)]||{}).no||[];
+  return f&&f.exacta&&!no.includes(f.src)&&!usadas(r).has(f.src)?f:null;
+}
+/* Buscar: como mucho MAX_BUSCA platos al día en cada móvil, y si no hubo suerte no se repite en un mes */
+const buscando=new Set(),hoyBusca=()=>{const d=new Date().toDateString();if(!FW._||FW._.d!==d)FW._={d,n:0};return FW._};
+function puedeBuscar(r){const m=FW[nt(r.titulo)];return !!r.titulo&&enLinea()&&!!uid&&(buscando.has(r.titulo)||(hoyBusca().n<MAX_BUSCA&&!(m&&m.t&&Date.now()-m.t<30*864e5)))}
+async function iaFoto(prompt,images){
+  const {data:{session}}=await sb.auth.getSession();if(!session)return null;
+  const r=await fetch(SB_URL+'/functions/v1/ia',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+session.access_token},body:JSON.stringify({prompt,images:images||[],max_tokens:400})});
+  if(!r.ok)return null;return parseJSON((await r.json()).text||'');
+}
+const jsonDe=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);try{const r=await fetch(u,{signal:c.signal,credentials:'omit',referrerPolicy:'origin'});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}};
+const LIBRE=/^(cc0|cc[ -]by([ -]sa)?([ -]\d|$)|public domain|pd\b|by$|by-sa$|pdm$)/i;
+async function enCommons(q){
+  const j=await jsonDe('https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({origin:'*',format:'json',formatversion:2,action:'query',generator:'search',gsrsearch:q+' filetype:bitmap',gsrnamespace:6,gsrlimit:14,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiextmetadatafilter:'LicenseShortName|Artist',iiurlwidth:330}));
+  return (j&&j.query&&j.query.pages||[]).sort((a,b)=>a.index-b.index).map(p=>{const i=(p.imageinfo||[])[0]||{},m=i.extmetadata||{},d=document.createElement('template');d.innerHTML=(m.Artist||{}).value||'';
+    return {v:i.thumburl,s:i.width>=960?String(i.thumburl||'').replace(/\/330px-/,'/960px-'):String(i.url||''),u:i.descriptionurl,a:d.content.textContent.replace(/\s+/g,' ').trim().slice(0,60),l:(m.LicenseShortName||{}).value||'',w:i.width,h:i.height,m:i.mime}})
+    .filter(x=>x.v&&/\/330px-/.test(x.v)&&x.w>=600&&/jpeg|png|webp/.test(x.m)&&LIBRE.test(x.l));
+}
+async function enOpenverse(q){
+  const j=await jsonDe('https://api.openverse.org/v1/images/?'+new URLSearchParams({q,page_size:12,license:'by,by-sa,cc0,pdm',extension:'jpg,jpeg,png'}));
+  return (j&&j.results||[]).filter(x=>x.width>=600&&FOTO_OK.test(x.url||'')&&LIBRE.test(x.license)).map(x=>({v:`https://api.openverse.org/v1/images/${x.id}/thumb/`,s:x.url,u:x.foreign_landing_url,a:String(x.creator||'').slice(0,60),l:x.license==='cc0'?'CC0':x.license==='pdm'?'Public domain':`CC ${x.license.toUpperCase()} ${x.license_version}`,w:x.width,h:x.height}));
+}
+async function aBase64(u){try{const r=await fetch(u,{credentials:'omit'});if(!r.ok)return null;const b=await r.blob();if(!/^image\/(jpeg|png|webp)$/.test(b.type))return null;return {media_type:b.type,data:await new Promise((k,n)=>{const f=new FileReader();f.onload=()=>k(f.result.split(',')[1]);f.onerror=n;f.readAsDataURL(b)})}}catch(e){return null}}
+async function buscaFoto(r){
+  if(buscando.has(r.titulo))return;buscando.add(r.titulo);
+  const k=nt(r.titulo),u0=uid,viejo=FW[k]||{};let res=null,visto=false;
+  try{
+    hoyBusca().n++;guardaFW();
+    const ing=(r.ingredientes||[]).map(x=>x&&x.nombre).filter(Boolean).slice(0,12).join(', ');
+    const fq=r.fq&&typeof r.fq==='object'&&r.fq.a?r.fq:null,q=viejo.q||fq||await iaFoto(`Plato: «${r.titulo}». Ingredientes: ${ing||'sin datos'}.\nVoy a buscar una foto de este plato por su nombre en archivos de fotos libres. Dime qué escribir en el buscador, de 1 a 4 palabras cada vez:\n- "a": el nombre internacional o en inglés del plato exacto, con su variante.\n- "b": su nombre en su idioma de origen o en español.\n- "c": en inglés, el plato existente más parecido A LA VISTA si no hubiera del exacto (misma forma y mismos ingredientes visibles).\nEjemplo, «Pastilla de espinacas»: {"a":"spinach pastilla","b":"pastela","c":"spinach filo pie"}. «Arroz con presa ibérica y champiñones»: {"a":"rice pork mushrooms","b":"arroz con setas","c":"mushroom rice"}.\nResponde ÚNICAMENTE con ese JSON.`);
+    if(!q||!(q.a||q.b||q.c)){return}
+    const T=[q.a,q.b,q.c].map(x=>String(x||'').replace(/[^\p{L}\s'-]/gu,' ').trim().slice(0,60)),L=await Promise.all([T[0]?enOpenverse(T[0]):[],...T.map(x=>x?enCommons(x):[])]);
+    const ya=usadas(r),no=new Set(viejo.no||[]),C=[],mete=x=>{if(x&&x.s&&!ya.has(x.s)&&!no.has(x.s)&&C.length<6&&!C.some(y=>y.s===x.s)&&!(x.w&&(x.w/x.h>2.4||x.w/x.h<.55)))C.push(x)};
+    const f=fijaDe(r);if(f)mete({v:f.src,s:f.src,u:f.url,a:f.autor,l:f.lic});
+    for(let i=0;i<14&&C.length<6;i++)L.forEach(l=>mete(l[i]));
+    const B=await Promise.all(C.map(x=>aBase64(x.v))),D=C.filter((x,i)=>B[i]);
+    if(!L.some(l=>l.length)&&!D.length){return}/* sin respuesta de los archivos: se probará otro día */
+    if(D.length){
+      const v=await iaFoto(`Hay ${D.length} fotos, numeradas del 1 al ${D.length} en orden. ¿Cuál puedo poner de portada en la receta «${r.titulo}»?${ing?` Lleva: ${ing}.`:''}\nSé muy exigente. Vale solo si se ve el plato YA COCINADO, es el mismo tipo de plato, con la misma forma, y no enseña ningún ingrediente llamativo que la receta no lleve. No valen: otra variante que se vea distinta, ingredientes crudos, envases, carteles, gente en primer plano, ni fotos feas, oscuras o borrosas.\n- "foto": el número de la mejor, o 0 si ninguna vale.\n- "exacta": true si es justo ese plato; false si es uno muy parecido, que no engaña a nadie.\nEs mejor 0 que una foto equivocada. Responde ÚNICAMENTE con el JSON {"ve":["qué plato es la foto 1","…"],"foto":0,"exacta":false}.`,B.filter(Boolean));
+      if(!v)return;visto=true;const g=D[Number(v.foto)-1];if(g)res={s:g.s,a:g.a,u:g.u,l:g.l,p:v.exacta===true?0:1};
+    }else visto=true;
+    viejo.q=q;
+  }catch(e){}finally{
+    buscando.delete(r.titulo);
+    if(uid===u0){
+      if(res||visto){const m={q:viejo.q};if(viejo.no)m.no=viejo.no;if(res)Object.assign(m,res);else m.t=Date.now();FW[k]=m;guardaFW();ev('foto_buscada',{ok:!!res,parecida:!!(res&&res.p)})}
+      if(res){r.fw=res;const x=enRecetario(r);if(x){x.fw=res;save('recetario')}}
+      if(detalle===r&&$('#sheet').classList.contains('on')){if(res)ponFoto(r);else{const e=$('#fBusca');if(e)e.remove()}}
+    }
+  }
+}
+/* cambia solo la foto, sin mover de sitio a quien ya está leyendo */
+function ponFoto(r){const y=$('#sheet').scrollTop,h=$('#sheet').scrollHeight,voz=typeof vozOn!=='undefined'&&vozOn;if(voz)return;repintaFoto(r);if(y>0)$('#sheet').scrollTop=y+$('#sheet').scrollHeight-h}
+function olvidaFoto(r){const k=nt(r.titulo),w=webDe(r);if(!w)return;const m=FW[k]=FW[k]||{};m.no=[...(m.no||[]),w.src].slice(-12);delete m.s;delete r.fw;const x=enRecetario(r);if(x&&x.fw){delete x.fw;save('recetario')}guardaFW()}
+function noEsEste(r,ft){if(ft.web)olvidaFoto(r);else{const m=FW[nt(r.titulo)]=FW[nt(r.titulo)]||{};m.no=[...(m.no||[]),ft.src].slice(-12);guardaFW()}const m=FW[nt(r.titulo)];delete m.t;ev('foto_no_es',{titulo:r.titulo});toast('Gracias. La quitamos y buscamos otra.');repintaFoto(r)}
 /* sin foto que encaje: los ingredientes de verdad, primero los del título */
 function dibujosDe(r){
   const t=nt(r.titulo).replace(/\bsin [\wñ]+/g,' '),o=[],pon=(n,e)=>{if(!o.includes(e))o.push(e)};
@@ -1757,10 +1838,10 @@ function repintaFoto(r){const ok=$$('.pasos li').map(li=>li.classList.contains('
 function abrir(r){
   detalle=r;hechaEn=null;
   const f=(r.ingredientes||[]).filter(x=>x.falta);
-  const ft=fotoDe(r),dib=ft?[]:dibujosDe(r),tp=Number(r.tiempo_prep)||0,tc=Number(r.tiempo_coccion)||0,CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.500"/></svg>',CES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>';
+  const ft=fotoDe(r),busca=!ft&&puedeBuscar(r),dib=ft?[]:dibujosDe(r),tp=Number(r.tiempo_prep)||0,tc=Number(r.tiempo_coccion)||0,CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.500"/></svg>',CES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>';
   $('#sheet').classList.toggle('confoto',!!ft);$('#sheet').classList.remove('baja');
-  $('#shBody').innerHTML=`${ft?`<figure class="foto" id="shFoto"><img src="${ft.src}" alt=""><figcaption>${ft.mia?'Tu foto':'Foto orientativa'}</figcaption></figure>`:dib.length?`<div class="dibus" aria-hidden="true">${dib.map(x=>`<span>${x}</span>`).join('')}</div>`:''}<div class="cu"><h2 id="shTit">${esc(r.titulo)}</h2><div class="dat"><span><b>${esc(totalMin(r))} min</b></span><span>${esc(r.raciones)} ${Number(r.raciones)===1?'ración':'raciones'}</span><span>${esc(r.dificultad)}</span></div><p class="hint">${tp&&tc?`${tp} min de preparación y ${tc} de cocción`:''}</p>
-  <div class="ponf"><label><input type="file" id="fMia" accept="image/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${ft&&ft.mia?'Cambiar mi foto':'Poner mi foto'}</span></label>${ft&&ft.mia?'<button type="button" id="qMia">Quitarla</button>':''}</div>
+  $('#shBody').innerHTML=`${ft?`<figure class="foto" id="shFoto"><img src="${ft.src}" alt=""><figcaption>${ft.mia?'Tu foto':ft.parecida?'Plato parecido':'Foto orientativa'}</figcaption></figure>`:dib.length?`<div class="dibus" aria-hidden="true">${dib.map(x=>`<span>${x}</span>`).join('')}</div>`:''}<div class="cu"><h2 id="shTit">${esc(r.titulo)}</h2><div class="dat"><span><b>${esc(totalMin(r))} min</b></span><span>${esc(r.raciones)} ${Number(r.raciones)===1?'ración':'raciones'}</span><span>${esc(r.dificultad)}</span></div><p class="hint">${tp&&tc?`${tp} min de preparación y ${tc} de cocción`:''}</p>
+  <div class="ponf"><label><input type="file" id="fMia" accept="image/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${ft&&ft.mia?'Cambiar mi foto':'Poner mi foto'}</span></label>${ft?`<button type="button" id="${ft.mia?'qMia">Quitarla':'noEs">No es este plato'}</button>`:''}</div>${busca?'<p class="hint" id="fBusca" role="status">Buscando una foto de este plato…</p>':''}
   ${(r.ingredientes||[]).length?`<div class="tengo${f.length?' no':''}">${f.length?CES:CHK}<span>${f.length?`Te falta${f.length===1?'':'n'}: ${esc(f.map(x=>x.nombre).join(', '))}`:'Lo tienes todo en casa'}</span></div>`:''}<div id="shVal"></div>
   <div class="lin"><h3>Ingredientes</h3><span class="racs" role="group" aria-label="Raciones"><button type="button" data-rac="-1" aria-label="Menos raciones">−</button><span><span id="racN">${esc(r.raciones||2)}</span> raciones</span><button type="button" data-rac="1" aria-label="Más raciones">+</button></span></div><ul class="ing">${(r.ingredientes||[]).map(x=>`<li class="${x.falta?'fx':''}"><span class="q" data-q0="${esc(x.cantidad)}">${esc(x.cantidad)}</span><span>${esc(x.nombre)}${x.falta?' <b style="color:#8a5f00">· comprar</b>':''}</span></li>`).join('')}</ul>
   ${f.length?`<div class="row" style="margin-top:12px"><button id="shCompra">Añadir lo que falta a la compra</button></div>`:''}
@@ -1768,8 +1849,8 @@ function abrir(r){
   <h3>Elaboración</h3>${VOZ?`<div class="voz" id="vozBar"></div>`:''}<p class="hint">Toca cada paso al terminarlo.</p><ol class="pasos">${(r.pasos||[]).map((x,i)=>{const m=Number(x.minutos)||0,k=tkey(r,i);if(m>0&&!T[k])T[k]={total:Math.round(m*60),left:Math.round(m*60),end:null,done:false,label:`paso ${i+1} de ${r.titulo}`};return `<li tabindex="0"><span></span><div><p>${esc(x.texto)}</p>${m>0?`<div class="tm"><button type="button" class="timer" data-tk="${esc(k)}"></button><button type="button" class="treset" data-tr="${esc(k)}" aria-label="Reiniciar cronómetro" hidden>↺</button></div>`:''}</div></li>`}).join('')}</ol>
   ${(r.consejos||[]).filter(Boolean).length?`<h3>Consejos</h3><ul>${r.consejos.filter(Boolean).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
   ${r.conservacion?`<h3>Conservación</h3><p>${esc(r.conservacion)}</p>`:''}${(r.alternativas||[]).length?`<h3>Otras formas de hacerla</h3><ul>${r.alternativas.map(a=>`<li><b>${esc(a.aparato)}:</b> ${esc(a.cambios)}</li>`).join('')}</ul>`:''}<div id="finBox"><button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button></div>${r._hoy?`<button type="button" id="otraHoy" style="width:100%;margin-top:12px">No me apetece: dame otra</button>`:''}<p class="hint" style="margin-top:24px">${esPropia(r)?'Receta de tu recetario, ordenada con ayuda de la IA. Revisa alérgenos y temperaturas de cocción.':'Receta generada con IA. Revisa alérgenos, frescura de los alimentos y temperaturas de cocción.'}</p>${ft&&!ft.mia?`<p class="hint">Foto orientativa de <a href="${ft.url}" target="_blank" rel="noopener">${esc(ft.autor)}</a>, recortada, ${LICENCIA(ft.lic)?`con licencia <a href="${LICENCIA(ft.lic)}" target="_blank" rel="noopener">${esc(ft.lic)}</a>`:'de dominio público'}.</p>`:''}</div>`;
-  $('#fMia').onchange=e=>{const a=e.target.files[0];e.target.value='';if(a)ponMiFoto(r,a)};const qm=$('#qMia');if(qm)qm.onclick=()=>quitaMiFoto(r);
-  const fi=$('#shFoto img');if(fi)fi.onerror=()=>{$('#shFoto').remove();$('#sheet').classList.remove('confoto')};
+  $('#fMia').onchange=e=>{const a=e.target.files[0];e.target.value='';if(a)ponMiFoto(r,a)};const qm=$('#qMia');if(qm)qm.onclick=()=>quitaMiFoto(r);const ne=$('#noEs');if(ne)ne.onclick=()=>noEsEste(r,ft);
+  const fi=$('#shFoto img');if(fi)fi.onerror=()=>{if(ft.web&&enLinea())olvidaFoto(r);$('#shFoto').remove();$('#sheet').classList.remove('confoto')};
   const ut=$('#ut');if(ut)ut.ontoggle=()=>{try{localStorage.setItem('clqh_utOpen',ut.open?'1':'0')}catch{}ut.querySelector('summary small').textContent=`${(r.utensilios||[]).length} · toca para ${ut.open?'ocultar':'ver'}`};
   pintaTimers();
   $('#finBtn').onclick=()=>{FIN=null;marcarHecha(r);pintaFin(r,true)};
@@ -1778,6 +1859,7 @@ function abrir(r){
   pintaShVal();callar();pintaVoz();
   const oh=$('#otraHoy');if(oh)oh.onclick=()=>{callar();$('#sheet').classList.remove('on');document.body.style.overflow='';$('#bHoy').click()};
   $('#sheet').classList.add('on');$('#sheet').scrollTop=0;document.body.style.overflow='hidden';guardaSesion();
+  if(busca)buscaFoto(r);
 }
 /* al terminar: despensa y compra */
 /* ---------- contador de ahorro (Acción 2.08) ---------- */
@@ -1887,7 +1969,7 @@ document.addEventListener('click',e=>{
 },true);
 $('#sheet').addEventListener('scroll',()=>{$('#sheet').classList.toggle('baja',$('#sheet').scrollTop>220)},{passive:true});
 $('#cerrar').onclick=()=>{callar();$('#sheet').classList.remove('on');document.body.style.overflow='';guardaSesion()};
-function alRecetario(r){let i=recIdx(r);if(i<0){S.recetario.recetas.unshift(r);let n=0;S.recetario.recetas=S.recetario.recetas.filter(x=>esPropia(x)||x.fav||x.foto||(x.hechas||0)>0||++n<=80);i=recIdx(r)}return S.recetario.recetas[i]}
+function alRecetario(r){let i=recIdx(r);if(i<0){if(!r.fw&&FW[nt(r.titulo)]&&FW[nt(r.titulo)].s)r.fw=FW[nt(r.titulo)];S.recetario.recetas.unshift(r);let n=0;S.recetario.recetas=S.recetario.recetas.filter(x=>esPropia(x)||x.fav||x.foto||(x.hechas||0)>0||++n<=80);i=recIdx(r)}return S.recetario.recetas[i]}
 $('#guardar').onclick=()=>{if(!detalle)return;alRecetario(detalle);save('recetario');renderRecetario();pintaShVal();toast('Guardada en tu recetario')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))$('#cerrar').click()});
 
@@ -1918,7 +2000,7 @@ function guardarPropia(r,via){
   x.colecciones=col?[col]:[];x.fuente=fuente;
   const R=S.recetario.recetas;let res;
   if(arEdit&&R.includes(arEdit)){
-    ['nota','fav','hechas','ultima','apuntes','creada','origen','foto'].forEach(k=>{if(arEdit[k]!=null)x[k]=arEdit[k]});
+    ['nota','fav','hechas','ultima','apuntes','creada','origen','foto'].concat(nt(arEdit.titulo)===nt(x.titulo)?['fw']:[]).forEach(k=>{if(arEdit[k]!=null)x[k]=arEdit[k]});
     let t=x.titulo,k=2;while(R.some(y=>y!==arEdit&&y.titulo===t))t=`${x.titulo} (${k++})`;x.titulo=t;
     R[R.indexOf(arEdit)]=x;res='Receta actualizada';
   }else{
@@ -2181,8 +2263,9 @@ ${contexto()}
 MOMENTO: ${momento()}. Dificultad: Fácil. Tiempo total: 40 minutos como mucho.
 REGLAS: ${regla} Usa SOLO el equipamiento disponible. Respeta las restricciones y sus gustos. Aprovecha primero lo que caduca antes. Plato casero, sano y reconocible. ${hoyVistas.length?`No repitas estas: ${hoyVistas.slice(-6).join('; ')}.`:''}
 Pasos cortos y muy claros (una acción por paso, frases sencillas, sin tecnicismos), con el utensilio, el fuego (bajo/medio/alto) o la temperatura y el tiempo de cada uno. Cantidades exactas para ${S.cocina.perfil.comensales} raciones en g, ml, unidades o cucharadas.
+${FQ}
 Responde solo con JSON:
-{"titulo":"","descripcion":"una frase","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":""}`,{statusEl:st,stopBtn:$('#sHoy'),btn:$('#bHoy'),msg:'Pensando qué puedes comer hoy…',maxTokens:4000});
+{"titulo":"","descripcion":"una frase","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":"","fq":{"a":"","b":"","c":""}}`,{statusEl:st,stopBtn:$('#sHoy'),btn:$('#bHoy'),msg:'Pensando qué puedes comer hoy…',maxTokens:4000});
   if(!r||!r.titulo)return;
   r._hoy=true;r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));
   hoyVistas.push(String(r.titulo));abrir(r);ev('que_como_hoy',{titulo:String(r.titulo).slice(0,80),n:hoyVistas.length});
@@ -2449,7 +2532,7 @@ async function cargar(user){
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
-    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 G)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 H)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 /* ---------- modo familiar (Acción 2.07) ---------- */
 function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
