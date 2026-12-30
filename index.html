@@ -561,6 +561,7 @@ details.ut{margin:16px 0 0}details.ut summary{min-height:48px;font-size:var(--t3
 #finBtn{min-height:56px}
 /* no recargar la página al tirar hacia abajo: se perdía lo que había en pantalla */
 html,body,.sheet,.lsbox{overscroll-behavior-y:contain}
+.ponf{display:flex;gap:16px;align-items:center;margin:0 0 16px}.ponf label{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:var(--t4);font-weight:600;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ponf input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.ponf label:focus-within{outline:3px solid #f2b705;outline-offset:2px;border-radius:8px}.ponf svg{width:20px;height:20px}.ponf button{background:none;border:0;padding:0 4px;min-height:44px;font-size:var(--t4);text-decoration:underline;text-underline-offset:4px}
 .dibus{display:flex;align-items:center;justify-content:center;gap:24px;height:216px;padding:72px 16px 32px;font-size:64px;line-height:1;background:var(--tomS)}
 .dibus+.cu{border-radius:24px 24px 0 0;margin-top:-24px}.dibus~.cu,.dibus{position:relative}
 .pocas{display:flex;gap:16px;background:#fff4cf;border-radius:24px;padding:16px;margin:0 0 24px}.pocas>span{flex:none;width:48px;font-size:40px;line-height:48px;text-align:center}.pocas b{font-size:var(--t2);line-height:28px}.pocas p{margin:8px 0 16px}.pocas button{min-height:48px}
@@ -1685,6 +1686,7 @@ function platoDe(titulo){
 }
 function fotoDe(r){
   r=typeof r==='string'?{titulo:r}:r||{};
+  const mia=(S.recetario&&S.recetario.recetas||[]).find(x=>x.titulo===r.titulo&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(x.foto||''));if(mia)return {src:mia.foto,mia:true};
   const t=nt(r.titulo).replace(/\bsin [\wñ]+/g,' '),lista=(r.ingredientes||[]).map(x=>nt(x&&x.nombre)).join(' ; '),hay=new Set(ingDe(t+' ; '+lista)),conocido=platoDe(nt(r.titulo));
   if(conocido)return conocido;
   /* platos con aspecto muy suyo de los que no hay foto: mejor los dibujos que una equivocada */
@@ -1723,19 +1725,50 @@ function dibujosDe(r){
   (r.ingredientes||[]).forEach(i=>{const n=nt(i&&i.nombre),x=ING_DE.find(x=>x[1].test(n));if(x)pon(x[0],x[2])});
   return o.slice(0,3);
 }
+/* La foto que pone la persona: recortada y muy reducida (menos de 60 KB), dentro de la propia receta */
+const MAX_MIAS=40;
+async function encogeMia(f){
+  const abre=[async()=>{const u=URL.createObjectURL(f),i=new Image();try{await new Promise((r,j)=>{i.onload=r;i.onerror=j;i.src=u})}finally{setTimeout(()=>URL.revokeObjectURL(u),4000)}return [i,i.naturalWidth,i.naturalHeight]},async()=>{const m=await createImageBitmap(f);return [m,m.width,m.height]}];
+  for(const a of abre){
+    try{
+      const [im,w,h]=await a(),q=640/525,cw=Math.min(w,h*q),ch=cw/q,W=Math.min(640,Math.round(cw)),H=Math.round(W/q),c=document.createElement('canvas');
+      if(!(W>=160))continue;
+      c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,H);
+      const vacia=c.toDataURL('image/jpeg',.7).length;
+      x.drawImage(im,(w-cw)/2,(h-ch)/2,cw,ch,0,0,W,H);
+      if(c.toDataURL('image/jpeg',.7).length<=vacia*1.1)continue;/* algunos móviles devuelven la foto en blanco */
+      for(const k of[.7,.55,.4,.25]){const d=c.toDataURL('image/jpeg',k);if(d.length<60000||k===.25)return d}
+    }catch(e){}
+  }
+  return null;
+}
+async function ponMiFoto(r,f){
+  const antes=recIdx(r)>=0,x0=antes&&S.recetario.recetas[recIdx(r)];
+  if(!(x0&&x0.foto)&&S.recetario.recetas.filter(x=>x.foto).length>=MAX_MIAS){toast(`Ya tienes ${MAX_MIAS} fotos tuyas. Quita alguna para poner otra.`);return}
+  const d=await encogeMia(f);
+  if(!d){toast('No se ha podido abrir esa foto. Prueba con otra.');return}
+  const x=alRecetario(r);x.foto=d;save('recetario');renderRecetario();
+  if(detalle===r&&$('#sheet').classList.contains('on'))repintaFoto(r);
+  toast(antes?'Foto puesta':'Foto puesta. La receta está en tu recetario.');
+}
+function quitaMiFoto(r){const x=S.recetario.recetas[recIdx(r)];if(!x)return;delete x.foto;delete r.foto;save('recetario');repintaFoto(r);toast('Foto quitada')}
+/* al repintar se conservan los pasos ya marcados */
+function repintaFoto(r){const ok=$$('.pasos li').map(li=>li.classList.contains('ok'));abrir(r);$$('.pasos li').forEach((li,i)=>li.classList.toggle('ok',!!ok[i]));guardaSesion()}
 function abrir(r){
   detalle=r;hechaEn=null;
   const f=(r.ingredientes||[]).filter(x=>x.falta);
   const ft=fotoDe(r),dib=ft?[]:dibujosDe(r),tp=Number(r.tiempo_prep)||0,tc=Number(r.tiempo_coccion)||0,CHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.500"/></svg>',CES='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M3 4h2l2.4 11h11L21 8H6.5"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>';
   $('#sheet').classList.toggle('confoto',!!ft);$('#sheet').classList.remove('baja');
-  $('#shBody').innerHTML=`${ft?`<figure class="foto" id="shFoto"><img src="${ft.src}" alt=""><figcaption>Foto orientativa</figcaption></figure>`:dib.length?`<div class="dibus" aria-hidden="true">${dib.map(x=>`<span>${x}</span>`).join('')}</div>`:''}<div class="cu"><h2 id="shTit">${esc(r.titulo)}</h2><div class="dat"><span><b>${esc(totalMin(r))} min</b></span><span>${esc(r.raciones)} ${Number(r.raciones)===1?'ración':'raciones'}</span><span>${esc(r.dificultad)}</span></div><p class="hint">${tp&&tc?`${tp} min de preparación y ${tc} de cocción`:''}</p>
+  $('#shBody').innerHTML=`${ft?`<figure class="foto" id="shFoto"><img src="${ft.src}" alt=""><figcaption>${ft.mia?'Tu foto':'Foto orientativa'}</figcaption></figure>`:dib.length?`<div class="dibus" aria-hidden="true">${dib.map(x=>`<span>${x}</span>`).join('')}</div>`:''}<div class="cu"><h2 id="shTit">${esc(r.titulo)}</h2><div class="dat"><span><b>${esc(totalMin(r))} min</b></span><span>${esc(r.raciones)} ${Number(r.raciones)===1?'ración':'raciones'}</span><span>${esc(r.dificultad)}</span></div><p class="hint">${tp&&tc?`${tp} min de preparación y ${tc} de cocción`:''}</p>
+  <div class="ponf"><label><input type="file" id="fMia" accept="image/*"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>${ft&&ft.mia?'Cambiar mi foto':'Poner mi foto'}</span></label>${ft&&ft.mia?'<button type="button" id="qMia">Quitarla</button>':''}</div>
   ${(r.ingredientes||[]).length?`<div class="tengo${f.length?' no':''}">${f.length?CES:CHK}<span>${f.length?`Te falta${f.length===1?'':'n'}: ${esc(f.map(x=>x.nombre).join(', '))}`:'Lo tienes todo en casa'}</span></div>`:''}<div id="shVal"></div>
   <div class="lin"><h3>Ingredientes</h3><span class="racs" role="group" aria-label="Raciones"><button type="button" data-rac="-1" aria-label="Menos raciones">−</button><span><span id="racN">${esc(r.raciones||2)}</span> raciones</span><button type="button" data-rac="1" aria-label="Más raciones">+</button></span></div><ul class="ing">${(r.ingredientes||[]).map(x=>`<li class="${x.falta?'fx':''}"><span class="q" data-q0="${esc(x.cantidad)}">${esc(x.cantidad)}</span><span>${esc(x.nombre)}${x.falta?' <b style="color:#8a5f00">· comprar</b>':''}</span></li>`).join('')}</ul>
   ${f.length?`<div class="row" style="margin-top:12px"><button id="shCompra">Añadir lo que falta a la compra</button></div>`:''}
   <details class="ut" id="ut"${utOpen()?' open':''}><summary>Utensilios <small>${(r.utensilios||[]).length} · toca para ${utOpen()?'ocultar':'ver'}</small></summary><div class="chips" style="padding-bottom:4px">${(r.utensilios||[]).map(u=>`<span class="chip on">${esc(u)}</span>`).join('')}</div></details>
   <h3>Elaboración</h3>${VOZ?`<div class="voz" id="vozBar"></div>`:''}<p class="hint">Toca cada paso al terminarlo.</p><ol class="pasos">${(r.pasos||[]).map((x,i)=>{const m=Number(x.minutos)||0,k=tkey(r,i);if(m>0&&!T[k])T[k]={total:Math.round(m*60),left:Math.round(m*60),end:null,done:false,label:`paso ${i+1} de ${r.titulo}`};return `<li tabindex="0"><span></span><div><p>${esc(x.texto)}</p>${m>0?`<div class="tm"><button type="button" class="timer" data-tk="${esc(k)}"></button><button type="button" class="treset" data-tr="${esc(k)}" aria-label="Reiniciar cronómetro" hidden>↺</button></div>`:''}</div></li>`}).join('')}</ol>
   ${(r.consejos||[]).filter(Boolean).length?`<h3>Consejos</h3><ul>${r.consejos.filter(Boolean).map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}
-  ${r.conservacion?`<h3>Conservación</h3><p>${esc(r.conservacion)}</p>`:''}${(r.alternativas||[]).length?`<h3>Otras formas de hacerla</h3><ul>${r.alternativas.map(a=>`<li><b>${esc(a.aparato)}:</b> ${esc(a.cambios)}</li>`).join('')}</ul>`:''}<div id="finBox"><button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button></div>${r._hoy?`<button type="button" id="otraHoy" style="width:100%;margin-top:12px">No me apetece: dame otra</button>`:''}<p class="hint" style="margin-top:24px">${esPropia(r)?'Receta de tu recetario, ordenada con ayuda de la IA. Revisa alérgenos y temperaturas de cocción.':'Receta generada con IA. Revisa alérgenos, frescura de los alimentos y temperaturas de cocción.'}</p>${ft?`<p class="hint">Foto orientativa de <a href="${ft.url}" target="_blank" rel="noopener">${esc(ft.autor)}</a>, recortada, ${LICENCIA(ft.lic)?`con licencia <a href="${LICENCIA(ft.lic)}" target="_blank" rel="noopener">${esc(ft.lic)}</a>`:'de dominio público'}.</p>`:''}</div>`;
+  ${r.conservacion?`<h3>Conservación</h3><p>${esc(r.conservacion)}</p>`:''}${(r.alternativas||[]).length?`<h3>Otras formas de hacerla</h3><ul>${r.alternativas.map(a=>`<li><b>${esc(a.aparato)}:</b> ${esc(a.cambios)}</li>`).join('')}</ul>`:''}<div id="finBox"><button class="pri" id="finBtn" style="width:100%;margin-top:24px">He terminado la receta</button></div>${r._hoy?`<button type="button" id="otraHoy" style="width:100%;margin-top:12px">No me apetece: dame otra</button>`:''}<p class="hint" style="margin-top:24px">${esPropia(r)?'Receta de tu recetario, ordenada con ayuda de la IA. Revisa alérgenos y temperaturas de cocción.':'Receta generada con IA. Revisa alérgenos, frescura de los alimentos y temperaturas de cocción.'}</p>${ft&&!ft.mia?`<p class="hint">Foto orientativa de <a href="${ft.url}" target="_blank" rel="noopener">${esc(ft.autor)}</a>, recortada, ${LICENCIA(ft.lic)?`con licencia <a href="${LICENCIA(ft.lic)}" target="_blank" rel="noopener">${esc(ft.lic)}</a>`:'de dominio público'}.</p>`:''}</div>`;
+  $('#fMia').onchange=e=>{const a=e.target.files[0];e.target.value='';if(a)ponMiFoto(r,a)};const qm=$('#qMia');if(qm)qm.onclick=()=>quitaMiFoto(r);
   const fi=$('#shFoto img');if(fi)fi.onerror=()=>{$('#shFoto').remove();$('#sheet').classList.remove('confoto')};
   const ut=$('#ut');if(ut)ut.ontoggle=()=>{try{localStorage.setItem('clqh_utOpen',ut.open?'1':'0')}catch{}ut.querySelector('summary small').textContent=`${(r.utensilios||[]).length} · toca para ${ut.open?'ocultar':'ver'}`};
   pintaTimers();
@@ -1854,7 +1887,7 @@ document.addEventListener('click',e=>{
 },true);
 $('#sheet').addEventListener('scroll',()=>{$('#sheet').classList.toggle('baja',$('#sheet').scrollTop>220)},{passive:true});
 $('#cerrar').onclick=()=>{callar();$('#sheet').classList.remove('on');document.body.style.overflow='';guardaSesion()};
-function alRecetario(r){let i=recIdx(r);if(i<0){S.recetario.recetas.unshift(r);let n=0;S.recetario.recetas=S.recetario.recetas.filter(x=>esPropia(x)||x.fav||(x.hechas||0)>0||++n<=80);i=recIdx(r)}return S.recetario.recetas[i]}
+function alRecetario(r){let i=recIdx(r);if(i<0){S.recetario.recetas.unshift(r);let n=0;S.recetario.recetas=S.recetario.recetas.filter(x=>esPropia(x)||x.fav||x.foto||(x.hechas||0)>0||++n<=80);i=recIdx(r)}return S.recetario.recetas[i]}
 $('#guardar').onclick=()=>{if(!detalle)return;alRecetario(detalle);save('recetario');renderRecetario();pintaShVal();toast('Guardada en tu recetario')};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('on'))$('#cerrar').click()});
 
@@ -1885,7 +1918,7 @@ function guardarPropia(r,via){
   x.colecciones=col?[col]:[];x.fuente=fuente;
   const R=S.recetario.recetas;let res;
   if(arEdit&&R.includes(arEdit)){
-    ['nota','fav','hechas','ultima','apuntes','creada','origen'].forEach(k=>{if(arEdit[k]!=null)x[k]=arEdit[k]});
+    ['nota','fav','hechas','ultima','apuntes','creada','origen','foto'].forEach(k=>{if(arEdit[k]!=null)x[k]=arEdit[k]});
     let t=x.titulo,k=2;while(R.some(y=>y!==arEdit&&y.titulo===t))t=`${x.titulo} (${k++})`;x.titulo=t;
     R[R.indexOf(arEdit)]=x;res='Receta actualizada';
   }else{
@@ -2416,7 +2449,7 @@ async function cargar(user){
 if('serviceWorker' in navigator){
   navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
     try{const urls=[...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>/\.(js|css|woff2?|png|svg|json)(\?|$)|fonts\.googleapis/.test(u)))];if(reg.active)reg.active.postMessage({guardar:urls})}catch(e){}
-    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 E)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
+    $('#offEstado').textContent='Sin conexión: preparada ✓ (versión 2 F)'}).catch(()=>{$('#offEstado').textContent='Sin conexión: este navegador no lo permite'});
 }else $('#offEstado').textContent='Sin conexión: este navegador no lo permite';
 /* ---------- modo familiar (Acción 2.07) ---------- */
 function pintaFamBar(){const b=$('#famBar');b.hidden=!uid||dueno===uid;if(!b.hidden)$('#famTxt').textContent=`Estás ayudando en la cocina de ${duenoNom}. Lo que cambies, lo verá en su móvil.`;document.body.classList.toggle('ayudando',!b.hidden)}
