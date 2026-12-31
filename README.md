@@ -29,7 +29,7 @@ Publicada en https://conloquehay.vercel.app
 
 ## Buscar un plato y añadir recetas con un enlace (Acción 0.16, segunda tanda)
 
-- Cocinar → «¿Te apetece algo en concreto?»: primero salen las recetas propias que coinciden (sin IA) y después 4 opciones de la IA con lo que falta. Gasta una consulta diaria por búsqueda.
+- Cocinar → «Quiero una receta concreta» (también en modo fácil): se escribe o se dicta un plato o una petición entera («una salsa para un pollo relleno que se come frío»). La petición viaja también al escribir la receta completa. Primero salen las recetas propias que coinciden (sin IA) y después 4 opciones de la IA con lo que falta. «Elegir los ingredientes»: se tocan en la lista o se reconocen con una foto (una consulta más; no cambia la despensa) y se usan «Como base» o «Solo con esto» (más agua, sal, pimienta y aceite). Gasta una consulta diaria por búsqueda, y otra por cada «Buscar otras parecidas» o receta completa.
 - Recetario → «+ Añadir receta» → «Enlace»: `api/leer-enlace.js` (función de Vercel, se publica sola con la web) lee la página y la IA la ordena. Solo responde a usuarios con sesión, no guarda nada y no abre direcciones internas. La receta guarda la dirección original en `enlace`.
 
 ### Vídeos de YouTube, Instagram y TikTok

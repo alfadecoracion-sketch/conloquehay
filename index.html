@@ -205,11 +205,22 @@ details.mas>summary span,details.basd>summary span{flex:1}details.basd>summary s
  </div>
  <div class="card" id="sinPerfil" hidden><h2>Primero, tu cocina</h2><p class="hint">Antes de proponer recetas necesito saber con qué cocinas. Te llevará un par de minutos y solo se hace una vez.</p><button class="pri" data-go="cocina">Crear mi cocina</button></div>
 
- <div class="busq" id="busCard">
-  <form id="fBus" class="bus" role="search"><div class="busC"><input type="text" id="iBus" aria-label="Qué plato te apetece" placeholder="¿Qué te apetece?" maxlength="80" autocomplete="off" enterkeyhint="search"><button type="button" class="mic" id="bBusVoz" aria-label="Decirlo con la voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div><button class="pri" id="bBus" aria-label="Buscar recetas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button></form>
+ <div class="card busq" id="busCard">
+  <h2><label for="iBus">Quiero una receta concreta</label></h2>
+  <p class="hint" id="busHint">Dime qué buscas y para qué lo quieres, y te doy justo eso.</p>
+  <form id="fBus" class="bus" role="search"><div class="busC"><textarea id="iBus" rows="3" aria-describedby="busHint" placeholder="Por ejemplo: una salsa para un pollo relleno que se come frío" maxlength="300" autocomplete="off" enterkeyhint="search"></textarea><button type="button" class="mic" id="bBusVoz" aria-label="Decirlo con la voz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+   <details class="mas" id="baseDet"><summary><span id="baseTxt">Elegir los ingredientes</span><small id="baseN">opcional</small></summary>
+    <p class="hint">Haz una foto de lo que has apartado o tócalo en la lista.</p>
+    <div class="fotos"><label class="drop cam"><input type="file" id="cBase" accept="image/*" capture="environment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><b>Hacer foto</b></label><label class="drop"><input type="file" id="fBase" accept="image/*" multiple><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg><b>Galería</b></label></div>
+    <p class="status" id="stBase" aria-live="polite"></p>
+    <div class="chips" id="baseChips" role="group" aria-label="Ingredientes que quieres usar"></div>
+    <div id="baseComo" hidden><div class="ab" id="baseModo" role="group" aria-label="Cómo usarlos"><button type="button" data-bm="base" class="on" aria-pressed="true"><span><b>Como base</b><small>y algo más si hace falta</small></span></button><button type="button" data-bm="solo" aria-pressed="false"><span><b>Solo con esto</b><small>más agua, sal, pimienta y aceite</small></span></button></div>
+    <button type="button" class="lnk" id="baseNada">Quitar todos</button></div>
+   </details>
+   <button class="pri big" id="bBus">Buscar mi receta</button></form>
   <p class="status" id="stBus" aria-live="polite"></p><button type="button" id="sBus" hidden>Parar</button>
-  <div id="busRes"></div>
  </div>
+ <div id="busRes"></div>
 
  <button type="button" class="fotoB" id="actFotos" aria-expanded="false" aria-controls="panFotos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span><b>Haz una foto</b><small>a tu nevera o a tu despensa</small></span></button>
  <button type="button" class="manoB" id="actMano" aria-expanded="false" aria-controls="fIng"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg><span>O escríbelo a mano</span></button>
@@ -581,10 +592,10 @@ html,body,.sheet,.lsbox{overscroll-behavior-y:contain}
 .dibus+.cu{border-radius:24px 24px 0 0;margin-top:-24px}.dibus~.cu,.dibus{position:relative}
 .ayu{margin:8px 0 0}.ayu summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--tom);font-weight:600;text-decoration:underline}.ayu ul{margin:0;padding-left:24px}.ayu li{margin:0 0 8px}
 .arVid{background:#fff4cf;border-radius:16px;padding:16px;margin:16px 0}.arVid p{margin:8px 0 16px}.arVid ol{margin:8px 0;padding-left:24px}.arVid li{margin:0 0 8px}.arVid button{width:100%;margin:0 0 8px}.arVid button:last-child{margin:0}
-.busq{margin:0 0 16px}.bus{display:flex;gap:8px}.busC{flex:1;min-width:0;display:flex;align-items:center;background:#fff;border-radius:16px;border:1px solid #c3cee6;padding-right:4px}.busC:focus-within{border-color:var(--tom);box-shadow:0 0 0 1px var(--tom)}
-.busC input{flex:1;min-width:0;width:auto;min-height:56px;border:0;border-radius:16px;padding:8px 0 8px 16px;background:none;outline:0}.busC .mic{flex:none;width:48px;min-height:48px;padding:0;border:0;border-radius:16px;background:none;color:var(--tom);display:flex;align-items:center;justify-content:center}.busC .mic.on{background:#c0392b;color:#fff}
-.bus svg{width:24px;height:24px}.bus .pri{flex:none;width:56px;min-height:56px;padding:0;border-radius:16px;display:flex;align-items:center;justify-content:center}
-.busq .status:not(:empty){margin:8px 0}#busRes:not(:empty){margin-top:16px}#busRes .propsT{margin:0 0 16px}
+.busq{margin:0 0 16px}.busq h2{margin:0 0 8px}.busq h2 label{font:inherit;color:inherit}.busq .hint{margin:0 0 16px}.busC{display:flex;align-items:flex-end;background:#fff;border-radius:16px;border:1px solid #c3cee6;padding-right:4px}.busC:focus-within{border-color:var(--tom);box-shadow:0 0 0 1px var(--tom)}
+.busC textarea{flex:1;min-width:0;width:auto;border:0;border-radius:16px;padding:16px 0 16px 16px;background:none;outline:0;resize:none;field-sizing:content;min-height:104px;max-height:264px}.busC .mic{flex:none;width:48px;min-height:48px;margin-bottom:4px;padding:0;border:0;border-radius:16px;background:none;color:var(--tom);display:flex;align-items:center;justify-content:center}.busC .mic svg{width:24px;height:24px}.busC .mic.on{background:#c0392b;color:#fff}
+.bus .pri{width:100%;margin-top:16px}#baseDet{border:0;margin-top:8px}#baseDet .hint{margin:0 0 16px}#baseChips{max-height:296px;overflow-y:auto;margin:16px 0}#baseTxt{min-width:0;overflow-wrap:anywhere}#baseNada{margin-top:8px;min-height:48px}#busOtras{width:100%}
+.busq .status:not(:empty){margin:8px 0}#busRes:not(:empty){margin:24px 0}#busRes .propsT{margin:0 0 16px}
 .pocas{display:flex;gap:16px;background:#fff4cf;border-radius:24px;padding:16px;margin:0 0 24px}.pocas>span{flex:none;width:48px;font-size:40px;line-height:48px;text-align:center}.pocas b{font-size:var(--t2);line-height:28px}.pocas p{margin:8px 0 16px}.pocas button{min-height:48px}
 /* resto de páginas */
 .fotoB{text-decoration:none}.fotoB.comp{min-height:88px;margin:0 0 16px;gap:16px}.fotoB.comp svg{width:40px;height:40px}.fotoB.comp b{font-size:var(--t2);line-height:24px}.fotoB.comp small{margin-top:0}
@@ -713,7 +724,7 @@ function guardaSesion(){
   if(!uid)return;
   const det={};for(const k in cacheDet)if(PROP.includes(k[0]))det[k]=cacheDet[k];
   const ab=$('#sheet').classList.contains('on')&&detalle?{r:detalle,ok:$$('.pasos li').map((li,i)=>li.classList.contains('ok')?i:-1).filter(i=>i>=0),y:$('#sheet').scrollTop}:null;
-  try{localStorage.setItem(kSes(),JSON.stringify({t:Date.now(),dueno,vistas,modo,props,sugs,sals,busq,busQ,det,ab}))}catch(e){}
+  try{localStorage.setItem(kSes(),JSON.stringify({t:Date.now(),dueno,vistas,modo,props,sugs,sals,busq,busQ,base,baseModo,det,ab}))}catch(e){}
 }
 function recuperaSesion(){
   const s=leeLocal(kSes());if(!s||s.dueno!==dueno)return;
@@ -722,6 +733,7 @@ function recuperaSesion(){
   props=s.props||[];sugs=s.sugs||[];sals=s.sals||[];Object.assign(cacheDet,s.det||{});
   if(s.modo&&s.modo!==modo){const b=$(`#modo [data-m="${s.modo}"]`);if(b)b.click()}
   if(props.length)pintarProps(true);
+  if((s.base||[]).length){base=s.base;ponBaseModo(s.baseModo)}
   if((s.busq||[]).length){busq=s.busq;busQ=s.busQ||'';$('#iBus').value=busQ;pintaBus(busQ)}
   if(sugs.length){$('#sugs').innerHTML=sugs.map((x,i)=>tarjeta(x,i,'s')).join('');$('#sugCard').open=true}
   if(sals.length){$('#sals').innerHTML=sals.map((x,i)=>tarjeta(x,i,'h')).join('');$('#saludCard').open=true}
@@ -1260,35 +1272,81 @@ Responde solo con JSON:
 };
 function tarjeta(x,i,pre){const f=(x.faltan||[]).filter(y=>y&&y.nombre),ver={p:'ver',s:'vs',h:'vh',q:'vq'}[pre],fc={p:'fc',s:'fcs',h:'fch',q:'fcq'}[pre];return `<article class="prop${f.length?' b':''}"><div class="tb"><b>${esc(x.tiempo_min)}</b><span>minutos</span></div><div class="pb">${x.motivo?`<span class="motivo">${esc(x.motivo)}</span>`:''}<h3>${esc(x.titulo)}</h3><p style="margin:0">${esc(x.descripcion)}</p><div class="meta"><span class="dif">${esc(x.dificultad)}</span><span>${esc(x.raciones)} raciones</span></div><p class="hint" style="margin:0 0 6px">Con: ${esc((x.utensilios||[]).join(', '))}</p>${f.length?`<div class="falta"><b>Te falta:</b> ${esc(f.map(y=>`${y.nombre}${y.cantidad?` (${y.cantidad})`:''}`).join(', '))}</div>`:''}<div class="row"><button class="pri" data-${ver}="${i}">Ver receta completa</button>${f.length?`<button data-${fc}="${i}">Añadir a la compra</button>`:''}</div></div></article>`}
 /* ---------- buscar un plato concreto ---------- */
-let busq=[],busQ='',busTok=0;
+let busq=[],busQ='',busTok=0,busYa=[];
+/* ingredientes elegidos para la receta: tocados en la lista o vistos en una foto. No cambian lo apuntado en la despensa */
+let base=[],baseModo='base';
+const n1=s=>nt(s).split(' ').map(w=>w.length>4?w.replace(/(?<=[lnrzdj])es$|s$/,''):w).join(' '),igual=(a,b)=>n1(a)===n1(b);/* «cebollas» y «cebolla» son lo mismo */
+const enBase=n=>base.findIndex(b=>igual(b,n));
+function pintaBaseTxt(){
+  $('#baseTxt').textContent=base.length?`${baseModo==='solo'?'Solo con':'Con base de'}: ${base.slice(0,4).join(', ')}${base.length>4?` y ${base.length-4} más`:''}`:'Elegir los ingredientes';
+  $('#baseN').textContent=base.length?'':'opcional';$('#baseComo').hidden=!base.length;
+}
+function pintaBase(){
+  const c=S.cocina,l=[];[...base,...S.despensa.ingredientes.map(x=>x.nombre),...c.basicos.filter(b=>!c.basicosOff.includes(b))].forEach(n=>{if(n&&!l.some(y=>igual(y,n)))l.push(n)});
+  $('#baseChips').innerHTML=l.map(n=>{const on=enBase(n)>=0;return `<button type="button" class="chip${on?' on':''}" aria-pressed="${on}" data-bi="${esc(n)}">${esc(n)}</button>`}).join('');pintaBaseTxt();
+}
+function ponBaseModo(m){baseModo=m==='solo'?'solo':'base';$$('#baseModo button').forEach(b=>{const on=b.dataset.bm===baseModo;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});pintaBaseTxt()}
+$('#baseDet').ontoggle=()=>{if($('#baseDet').open)pintaBase()};
+$('#baseChips').onclick=e=>{const b=e.target.closest('[data-bi]');if(!b)return;const n=b.dataset.bi,i=enBase(n);if(i>=0)base.splice(i,1);else base.push(n);b.classList.toggle('on',i<0);b.setAttribute('aria-pressed',i<0);pintaBaseTxt()};
+$('#baseModo').onclick=e=>{const b=e.target.closest('[data-bm]');if(b)ponBaseModo(b.dataset.bm)};
+$('#baseNada').onclick=()=>{base=[];$('#stBase').textContent='';pintaBase()};
+async function fotoBase(e){
+  const files=[...e.target.files].filter(f=>!f.type||/^image\//.test(f.type)),st=$('#stBase');e.target.value='';
+  if(!files.length)return;if($('#bBus').disabled){toast('Espera a que termine lo que estoy buscando');return}
+  const r=await ask(`Eres un asistente de cocina. La persona ha apartado unos ingredientes para cocinar con ellos y les ha hecho una foto. Di cada ingrediente que se vea con claridad, en primer plano. Nombres en español de España, cortos y genéricos (p. ej. "cebolla", "ajo", "caldo de pollo"). Lee etiquetas si se ven. Sin utensilios, sin repetir y sin inventar nada.${S.despensa.ingredientes.length?` Si es uno de estos, que ya tiene apuntados, usa el mismo nombre: ${S.despensa.ingredientes.map(x=>x.nombre).join('; ')}.`:''} Responde solo con JSON: {"items":["cebolla"]}`,{files,statusEl:st,stopBtn:$('#sBus'),btn:$('#bBus'),msg:'Mirando tu foto…',maxTokens:1500});
+  if(!r)return;
+  const v=(Array.isArray(r.items)?r.items:[]).map(x=>String(x&&x.nombre||x||'').trim().slice(0,60)).filter(Boolean);
+  if(!v.length){st.className='status err';st.textContent='No he reconocido ingredientes. Prueba con otra foto o tócalos en la lista.';return}
+  v.forEach(n=>{if(enBase(n)<0)base.push(n)});pintaBase();$('#baseChips').scrollTop=0;
+  st.textContent=`He visto: ${v.join(', ')}. Si algo no es, tócalo para quitarlo.`;ev('foto_base',{n:v.length});
+}
+$('#cBase').onchange=$('#fBase').onchange=fotoBase;
+const LIBRES=['agua','sal','pimienta','aceite'];
+/* la IA a veces pide comprar algo que ya está elegido: eso se quita */
+const sinBase=(l,b)=>(l||[]).filter(y=>y&&y.nombre&&!b.some(n=>igual(n,y.nombre)));
+const fueraDe=(l,b)=>l.filter(n=>![...b,...LIBRES].some(y=>casa(n1(y),n1(n))));
+const reglaBase=(b,m)=>!b||!b.length?'':`
+INGREDIENTES ELEGIDOS POR LA PERSONA, los tiene TODOS en casa: ${b.join('; ')}.
+${m==='solo'?'Usa SOLO esos ingredientes, y como mucho agua, sal, pimienta y aceite. Nada más, aunque lo tenga en casa. No hace falta usarlos todos. "faltan" va siempre vacío y ningún ingrediente se marca como que falta. Si no sale nada bueno, propón menos.':'Son la BASE: tienen que ser los protagonistas y dar el sabor principal. Para completar, primero lo que ya tiene en casa; compra solo si es imprescindible y como mucho 2 cosas. No cambies la base por otra (p. ej. yogur, nata o mayonesa) que no haya elegido.'}
+Esto manda sobre las demás reglas, salvo las restricciones de la persona, que se respetan siempre.`;
 function pintaBus(q){
   const mias=S.recetario.recetas.map((x,i)=>({x,i,c:coincide(x,q),f:faltanDe(x)})).filter(o=>o.c).sort((a,b)=>b.c-a.c||(b.x.fav?1:0)-(a.x.fav?1:0)||a.f.length-b.f.length).slice(0,4);
-  $('#busRes').innerHTML=(mias.length?`<div class="mias"><h3>En tu recetario</h3>${mias.map(o=>`<div class="it"><div><b>${esc(o.x.titulo)}</b><br><small class="hint">${!(o.x.ingredientes||[]).length?'':o.f.length?'Te falta: '+esc(o.f.map(y=>y.nombre).join(', ')):'Puedes hacerla hoy'}</small></div><button type="button" class="pri" data-vr="${o.i}">Ver</button></div>`).join('')}</div>`:'')+(busq.length?`<h2 class="propsT">Las mejores opciones</h2>`+busq.map((x,i)=>tarjeta(x,i,'q')).join(''):'');
+  $('#busRes').innerHTML=(mias.length?`<div class="mias"><h3>En tu recetario</h3>${mias.map(o=>`<div class="it"><div><b>${esc(o.x.titulo)}</b><br><small class="hint">${!(o.x.ingredientes||[]).length?'':o.f.length?'Te falta: '+esc(o.f.map(y=>y.nombre).join(', ')):'Puedes hacerla hoy'}</small></div><button type="button" class="pri" data-vr="${o.i}">Ver</button></div>`).join('')}</div>`:'')+(busq.length?`<h2 class="propsT">Las mejores opciones</h2>`+busq.map((x,i)=>tarjeta(x,i,'q')).join('')+'<button type="button" class="big" id="busOtras">Buscar otras parecidas</button>':'');
 }
-async function buscarPlato(q){
-  const st=$('#stBus');q=q.trim().slice(0,80);
-  if(q.length<2){st.className='status err';st.textContent='Escribe qué te apetece, por ejemplo «lentejas».';return}
+async function buscarPlato(q,otras){
+  const st=$('#stBus'),bs=base.slice(),bm=baseModo;q=q.replace(/\s+/g,' ').trim().slice(0,300);if(!q&&bs.length)q='Algo rico con los ingredientes que he elegido';
+  if(q.length<2){st.className='status err';st.textContent='Escribe qué buscas, por ejemplo «lentejas» o «una salsa para pescado».';return}
   if(!perfilCompleto()){toast('Primero añade tus utensilios en Mi cocina');go('cocina');return}
-  const tok=++busTok;busQ=q;busq=[];for(const k in cacheDet)if(k[0]==='q')delete cacheDet[k];pintaBus(q);
-  const r=await ask(`Eres un cocinero de casa español. La persona busca este plato o antojo (entre las marcas ---):
+  const tok=++busTok,antes=otras?busq:[],yaAntes=busYa,ya=otras?[...busYa,...busq.map(x=>x.titulo)].slice(-16):[];busYa=ya;busQ=q;busq=[];$('#baseDet').open=false;for(const k in cacheDet)if(k[0]==='q')delete cacheDet[k];pintaBus(q);
+  const r=await ask(`Eres un cocinero de casa español. La persona pide una receta concreta (entre las marcas ---):
 ---
 ${q}
 ---
-Puede venir de un dictado o tener faltas: interprétalo como el plato o ingrediente más probable y ponlo bien escrito en "entendido" (p. ej. "piso de lentejas" → "Pisto con lentejas").
-Propón las 4 mejores opciones para lo que busca. Si es un plato concreto, la primera es la receta tradicional y las demás, versiones suyas de verdad distintas (más rápida, más ligera, con otro ingrediente o aparato). Si es un ingrediente o algo general, 4 platos variados y conocidos que lo tengan como protagonista. No propongas platos que no tengan que ver con la búsqueda ni inventes nombres de platos tradicionales.
+Puede venir de un dictado o tener faltas: interprétalo como lo más probable y resúmelo bien escrito en "entendido" (p. ej. "piso de lentejas" → "Pisto con lentejas"; "algo de salsa para un pollo relleno que va frío" → "Salsa para pollo relleno frío").
+Dale JUSTO lo que pide, no otra cosa:
+- Fíjate en qué clase de receta es (plato, salsa, guarnición, aliño, masa, postre, bebida…) y propón SOLO recetas de esa clase. Si pide una salsa o un acompañamiento para un plato, ese plato YA lo tiene: no lo propongas, no des su receta ni pongas sus ingredientes en "faltan", y no lo nombres en "titulo".
+- Cumple todo lo que diga: con qué se come, si va frío o caliente, para cuántas personas, tiempo, ingredientes que quiere o no quiere. Si se sirve frío, la receta tiene que estar buena y con buena textura en frío.
+- Da las 4 mejores opciones, distintas de verdad. Si es un plato concreto, la primera es la receta tradicional y las demás, versiones suyas (más rápida, más ligera, con otro ingrediente o aparato). Si es algo más abierto, 4 recetas conocidas que encajen, la que mejor encaja primero. Si es un acompañamiento, di en "descripcion" por qué le va bien.
+- No inventes nombres de platos tradicionales. Si no salen 4 que encajen de verdad, da menos.${ya.length?`
+YA PROPUESTAS, NO LAS REPITAS: ${ya.join('; ')}.`:''}
 ${contexto()}
-REGLAS: cada opción debe poder hacerse SOLO con el equipamiento disponible; si el plato pide otro aparato, adáptalo. Respeta SIEMPRE las restricciones: si el plato original no las cumple, adáptalo y dilo en "descripcion". Aprovecha lo que tiene, pero sin estropear el plato. En "usa" pon los ingredientes que ya tiene y en "faltan" TODOS los que necesita y no tiene, con cantidad. Si tiene "caduca", úsalo antes. En "motivo" pon en 2 a 4 palabras qué distingue a esa opción (p. ej. "La tradicional", "Más rápida").
+REGLAS: cada opción debe poder hacerse SOLO con el equipamiento disponible; si pide otro aparato, adáptalo. Respeta SIEMPRE las restricciones: si el plato original no las cumple, adáptalo y dilo en "descripcion". Aprovecha lo que tiene, pero sin estropear el plato. En "usa" pon los ingredientes que ya tiene y en "faltan" TODOS los que necesita y no tiene, con cantidad. Si puedes, que al menos una opción salga solo con lo que ya tiene. "raciones": las personas que diga la petición; si no lo dice, sus comensales. Si tiene "caduca", úsalo antes. En "motivo" pon en 2 a 4 palabras qué distingue a esa opción (p. ej. "La tradicional", "Más rápida").${reglaBase(bs,bm)}
 Si lo escrito no tiene nada que ver con comida, responde {"error":"no_plato"}.
 Responde solo con JSON:
-{"entendido":"","recetas":[{"titulo":"","motivo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":${Number(S.cocina.perfil.comensales)||2},"utensilios":["Olla"],"usa":["cebolla"],"faltan":[{"nombre":"lentejas","cantidad":"200 g"}]}]}`,{statusEl:st,stopBtn:$('#sBus'),btn:$('#bBus'),msg:`Buscando las mejores opciones de «${q}»…`});
-  if(!r||tok!==busTok)return;
-  busq=(r.recetas||[]).filter(x=>x&&x.titulo).slice(0,4);
-  if(r.error||!busq.length){busq=[];pintaBus(q);st.className='status err';st.textContent='No encuentro ningún plato con eso. Prueba con otras palabras.';return}
+{"entendido":"","recetas":[{"titulo":"","motivo":"","descripcion":"una frase apetecible","tiempo_min":30,"dificultad":"Fácil|Media|Difícil","raciones":${Number(S.cocina.perfil.comensales)||2},"utensilios":["Olla"],"usa":["cebolla"],"faltan":[{"nombre":"lentejas","cantidad":"200 g"}]}]}`,{statusEl:st,stopBtn:$('#sBus'),btn:$('#bBus'),msg:'Buscando justo lo que pides…'});
+  if(tok!==busTok)return;
+  const vuelve=()=>{busq=antes;busYa=yaAntes;pintaBus(q)};/* si «otras» falla, se quedan las que había */
+  if(!r){if(otras)vuelve();return}
+  busq=(r.recetas||[]).filter(x=>x&&x.titulo).slice(0,4).map(x=>Object.assign(x,{peticion:q},bs.length?{base:bs,baseModo:bm,faltan:sinBase(x.faltan,bs)}:{}));
+  const habia=busq.length;if(bs.length&&bm==='solo')busq=busq.filter(x=>!fueraDe([...(x.usa||[]).map(String),...x.faltan.map(y=>y.nombre)],bs).length);
+  if(r.error||!busq.length){vuelve();st.className='status err';st.textContent=bs.length&&bm==='solo'&&!r.error?`Solo con eso no me sale ${habia||!ya.length?'nada bueno':'nada más'}. Añade algún ingrediente o elige «Como base».`:ya.length&&!r.error?'No se me ocurren más para esto. Prueba a pedirlo de otra manera.':'No encuentro ninguna receta con eso. Prueba con otras palabras.';return}
   const ent=String(r.entendido||'').trim();
-  if(ent&&ntw(ent)!==ntw(q))st.textContent=`He buscado «${ent}».`;
-  pintaBus(q);guardaSesion();ev('buscar_plato',{n:busq.length});
+  if(ent&&ntw(ent)!==ntw(q))st.textContent=`He entendido: «${ent}».`;
+  pintaBus(q);guardaSesion();ev('buscar_plato',{n:busq.length,base:bs.length?bm:''});
   $('#busCard').scrollIntoView({behavior:'smooth',block:'start'});
 }
+$('#iBus').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#fBus').requestSubmit()}};
+$('#busRes').addEventListener('click',e=>{if(e.target.closest('#busOtras')&&!$('#bBus').disabled){$('#stBus').scrollIntoView({behavior:'smooth',block:'center'});buscarPlato(busQ,true)}});
 $('#fBus').onsubmit=e=>{e.preventDefault();if($('#bBus').disabled)return;$('#iBus').blur();buscarPlato($('#iBus').value)};
 $('#bRecNuevas').onclick=()=>{const q=recBus;go('cocinar');$('#iBus').value=q;if(!$('#bBus').disabled)buscarPlato(q)};
 $('#bBusVoz').onclick=()=>{
@@ -1297,7 +1355,7 @@ $('#bBusVoz').onclick=()=>{
   if(recon){recon.stop();return}
   if($('#bBus').disabled)return;
   let oido='',fallo=false;recon=new SR();recon.lang='es-ES';recon.interimResults=true;recon.continuous=false;
-  b.classList.add('on');st.className='status';st.textContent='Di qué te apetece, por ejemplo «pisto».';
+  b.classList.add('on');st.className='status';st.textContent='Di qué buscas, por ejemplo «una salsa para pescado».';
   recon.onresult=e=>{oido=[...e.results].map(x=>x[0].transcript).join('');$('#iBus').value=oido};
   recon.onerror=e=>{fallo=true;st.className='status err';st.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'Permite el uso del micrófono para poder dictar.':'No te he oído bien. Prueba otra vez.'};
   recon.onend=()=>{b.classList.remove('on');recon=null;if(oido.trim())buscarPlato(oido);else if(!fallo)st.textContent=''};
@@ -1326,11 +1384,16 @@ async function verDetalle(p,key,ui){
   if(!p)return;if(cacheDet[key]){abrir(cacheDet[key]);return}
   const r=await ask(`Eres un cocinero de casa español. Escribe la receta COMPLETA, de principio a fin, de "${p.titulo}" (${p.descripcion}).
 ${contexto()}
-${p.objetivo?`OBJETIVO DE SALUD: ${p.objetivo}. Ajusta ingredientes, cantidades y técnica a ese objetivo, y añade en "consejos" uno que explique por qué ayuda.\n`:''}${(p.faltan||[]).length?`Ingredientes que la persona comprará: ${p.faltan.map(y=>y.nombre).join(', ')}.`:'No hay que comprar nada: usa solo lo que tiene y los básicos.'}
-REGLAS: usa SOLO el equipamiento disponible y di en cada paso qué utensilio se usa, con temperatura, potencia o fuego (bajo/medio/alto) cuando proceda. Cantidades exactas para ${p.raciones||S.cocina.perfil.comensales} raciones, en g, ml, unidades o cucharadas. Pasos claros y ordenados desde sacar los ingredientes hasta emplatar, con el tiempo de cada uno. Respeta las restricciones y ten en cuenta sus gustos. Marca "falta": true en los ingredientes que haya que comprar.
+${p.peticion?`LO QUE PIDIÓ LA PERSONA: «${p.peticion}». Cumple todo lo que dice (con qué se come, frío o caliente, para cuántos). Si es una salsa o un acompañamiento, escribe SOLO esa receta: el plato al que acompaña ya lo tiene, así que no lo incluyas en ingredientes ni en pasos, y di en el último paso cómo y a qué temperatura servirla con él.\n`:''}${p.objetivo?`OBJETIVO DE SALUD: ${p.objetivo}. Ajusta ingredientes, cantidades y técnica a ese objetivo, y añade en "consejos" uno que explique por qué ayuda.\n`:''}${(p.faltan||[]).length?`Ingredientes que la persona comprará: ${p.faltan.map(y=>y.nombre).join(', ')}.`:'No hay que comprar nada: usa solo lo que tiene y los básicos.'}
+REGLAS: usa SOLO el equipamiento disponible y di en cada paso qué utensilio se usa, con temperatura, potencia o fuego (bajo/medio/alto) cuando proceda. Cantidades exactas para ${p.raciones||S.cocina.perfil.comensales} raciones, en g, ml, unidades o cucharadas. Pasos claros y ordenados desde sacar los ingredientes hasta emplatar, con el tiempo de cada uno. Respeta las restricciones y ten en cuenta sus gustos. Marca "falta": true en los ingredientes que haya que comprar.${reglaBase(p.base,p.baseModo)}
 Responde solo con JSON:
 {"titulo":"","raciones":2,"tiempo_prep":10,"tiempo_coccion":20,"dificultad":"Fácil","utensilios":["Sartén 28 cm"],"ingredientes":[{"cantidad":"200 g","nombre":"arroz","falta":false}],"pasos":[{"texto":"","minutos":5}],"consejos":[""],"conservacion":""}`,{statusEl:ui.st,stopBtn:ui.stop,btn:ui.btn,msg:`Escribiendo la receta de ${p.titulo}…`,maxTokens:5000});
-  if(!r||!r.titulo)return;r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));cacheDet[key]=r;abrir(r);ev('receta_vista',{titulo:String(r.titulo).slice(0,80),origen:key[0]});
+  if(!r||!r.titulo)return;
+  if(p.base&&p.base.length){
+    (r.ingredientes||[]).forEach(x=>{if(x&&x.falta&&!sinBase([x],p.base).length)x.falta=false});
+    const f=p.baseModo==='solo'?fueraDe((r.ingredientes||[]).map(x=>String(x.nombre)),p.base):[];if(f.length)r.consejos=[`Lleva además ${f.join(', ')}, que no habías elegido.`,...(r.consejos||[])];
+  }
+  r.faltan=(r.ingredientes||[]).filter(x=>x.falta).map(x=>({nombre:x.nombre,cantidad:x.cantidad}));cacheDet[key]=r;abrir(r);ev('receta_vista',{titulo:String(r.titulo).slice(0,80),origen:key[0]});
 }
 function pintaShVal(){
   const box=$('#shVal');if(!box||!detalle)return;const i=recIdx(detalle);
