@@ -3,7 +3,8 @@
      si no hay conexión, se usa la última copia guardada.
    - Iconos, fuentes y la librería de Supabase se guardan la primera vez y se reutilizan.
    - Las llamadas a Supabase (datos, cuentas, IA) nunca se guardan aquí. */
-const VERSION='clqh-2-d';
+const VERSION='clqh-3-a';
+const COMPARTIDO='clqh-compartido';
 const BASE=['./','./index.html','./manifest.json','./icon.svg','./icon-192.png','./icon-512.png'];
 const EXTERNOS=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];
 
@@ -11,7 +12,7 @@ self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(BASE)).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==VERSION&&k!==COMPARTIDO).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
 });
 
 async function primeroRed(req){
@@ -42,8 +43,21 @@ self.addEventListener('message',e=>{
   }))));
 });
 
+/* Lo que llega desde el botón «Compartir» de Android (enlace, texto o capturas) se deja aquí un momento
+   y la página lo recoge al abrirse. */
+async function recibeCompartido(req){
+  try{
+    const f=await req.formData(),fotos=f.getAll('fotos').filter(x=>x&&x.size&&/^image\//.test(x.type)).slice(0,6);
+    await caches.delete(COMPARTIDO);const c=await caches.open(COMPARTIDO);
+    await Promise.all(fotos.map((x,i)=>c.put('./compartido/foto-'+i,new Response(x,{headers:{'Content-Type':x.type}}))));
+    await c.put('./compartido/datos',new Response(JSON.stringify({t:Date.now(),n:fotos.length,texto:['title','text','url'].map(k=>String(f.get(k)||'').slice(0,12000)).filter(Boolean)})));
+  }catch(err){}
+  return Response.redirect('./?compartido=1',303);
+}
+
 self.addEventListener('fetch',e=>{
   const req=e.request;
+  if(req.method==='POST'&&new URL(req.url).pathname==='/compartir'&&new URL(req.url).origin===location.origin){e.respondWith(recibeCompartido(req));return}
   if(req.method!=='GET')return;
   const u=new URL(req.url);
   if(u.origin===location.origin){
